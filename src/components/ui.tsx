@@ -20,7 +20,7 @@ export function Waves({ stroke = '#5B643E', className = 'waves' }: { stroke?: st
 }
 
 type IconName = 'home' | 'cup' | 'star' | 'bag' | 'plus' | 'close' | 'pin' | 'bell' | 'bean' | 'hot' | 'cold' | 'back'
-  | 'chart' | 'receipt' | 'users' | 'box' | 'gear' | 'clock' | 'pos' | 'list' | 'shield' | 'menu' | 'print' | 'grid' | 'table';
+  | 'chart' | 'receipt' | 'users' | 'box' | 'gear' | 'clock' | 'pos' | 'next' | 'store' | 'more' | 'list' | 'shield' | 'menu' | 'print' | 'grid' | 'table';
 const PATHS: Record<IconName, ReactNode> = {
   home: <path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6h-6v6H5a1 1 0 0 1-1-1v-8z" />,
   cup: <path d="M5 9h11v6a4 4 0 0 1-4 4H9a4 4 0 0 1-4-4V9zM16 10h1.5a2.5 2.5 0 0 1 0 5H16M8 3v3M12 3v3" />,
@@ -34,6 +34,9 @@ const PATHS: Record<IconName, ReactNode> = {
   hot: <path d="M5 11h11v5a4 4 0 0 1-4 4H9a4 4 0 0 1-4-4v-5zM16 12h1.5a2.5 2.5 0 0 1 0 5H16M8 3c-1 1.5 1 2.5 0 4M12 3c-1 1.5 1 2.5 0 4" />,
   cold: <path d="M12 3v18M4.2 7.5l15.6 9M19.8 7.5l-15.6 9M9.5 4.5L12 7l2.5-2.5M9.5 19.5L12 17l2.5 2.5" />,
   back: <path d="M19 12H5M11 6l-6 6 6 6" />,
+  next: <path d="M15 6l-6 6 6 6" />,
+  store: <path d="M4 9l1.5-5h13L20 9M4 9v11h16V9M4 9a2.7 2.7 0 0 0 5.3 0 2.7 2.7 0 0 0 5.4 0A2.7 2.7 0 0 0 20 9M9.5 20v-5h5v5" />,
+  more: <><circle cx="12" cy="12" r="9" /><path d="M8 12h.01M12 12h.01M16 12h.01" strokeWidth="2.6" /></>,
   chart: <path d="M4 20V10M10 20V4M16 20v-7M22 20H2" />,
   receipt: <path d="M6 3h12v18l-3-2-3 2-3-2-3 2V3zM9 8h6M9 12h6M9 16h4" />,
   users: <><circle cx="9" cy="8" r="3.5" /><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.5a3.5 3.5 0 0 1 0 7M18 14.5a6 6 0 0 1 3.5 5.5" /></>,

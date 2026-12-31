@@ -1,6 +1,7 @@
+import { useState } from 'react';
 import { Logo } from '../components/Logo';
 import { Link } from 'react-router-dom';
-import { StampRow, Waves } from '../components/ui';
+import { Icon, StampRow, Waves } from '../components/ui';
 import { sar, stampMessage, timeAgo } from '../lib/format';
 import type { LedgerEntry } from '../lib/types';
 import { useApp } from '../state';
@@ -21,15 +22,19 @@ function entryText(e: LedgerEntry): { title: string; delta: string } {
 
 export function Rewards() {
   const { menu, session, loyalty, history } = useApp();
+  const [view, setView] = useState<'all' | 'in' | 'out'>('all');
   if (!menu) return null;
   const s = menu.settings;
   const free = menu.items.filter((i) => i.freeCupEligible).map((i) => i.name + (i.hot && i.cold ? ' ساخنة أو باردة' : ''));
+
+  const out = (e: LedgerEntry) => e.kind === 'redeem' || e.kind === 'free_cup';
+  const shown = history.filter((e) => view === 'all' || (view === 'out') === out(e));
 
   return (
     <div className="screen" style={{ gap: 18 }}>
       <div className="row">
         <h1 className="title">مكافآتي</h1>
-        <Link to="/login" className="btn-text" style={{ display: 'inline-flex', alignItems: 'center', textDecoration: 'none' }}>{session ? 'حسابي' : 'تسجيل الدخول'}</Link>
+        {session ? null : <Link to="/login?next=/rewards" className="pill">تسجيل الدخول</Link>}
       </div>
 
       <div className="dark-card">
@@ -53,20 +58,24 @@ export function Rewards() {
         </div>
       </div>
 
-      <div className="stack" style={{ gap: 10 }}>
-        <h2 className="section-title">طريقة عمل المكافآت</h2>
-        <div className="card-sage">كل طلب بقيمة {sar(s.stampMin)} أو أكثر يضيف ختماً بعد الدفع.</div>
-        <div className="card-sage">بعد {s.stampsForFree} أختام، طلبك التالي فيه كوب مجاني{free.length ? ': ' + free.join('، أو ') : ''}.</div>
-        <div className="card-sage">
-          {s.pointsPerRiyal === 1 ? 'كل ريال تدفعه يساوي نقطة.' : 'كل ريال تدفعه يساوي ' + s.pointsPerRiyal + ' نقطة.'} كل {s.pointsPerRiyalDiscount} نقطة تخصم ريالاً من طلبك.
-        </div>
+      {session && (loyalty?.stamps ?? 0) >= s.stampsForFree ? <Link to="/cart" className="btn btn-ink btn-block">اختر كوبك المجاني</Link> : null}
+
+      <div className="card faq">
+        <details open={!session}>
+          <summary>كيف تعمل المكافآت؟<Icon name="plus" size={18} /></summary>
+          <p>كل طلب بقيمة {sar(s.stampMin)} أو أكثر يضيف ختماً بعد الدفع. وبعد {s.stampsForFree} أختام، في طلبك التالي كوب مجاني{free.length ? ': ' + free.join('، أو ') : ''}.</p>
+          <p>{s.pointsPerRiyal === 1 ? 'كل ريال تدفعه يساوي نقطة.' : 'كل ريال تدفعه يساوي ' + s.pointsPerRiyal + ' نقطة.'} وكل {s.pointsPerRiyalDiscount} نقطة تخصم ريالاً من طلبك.</p>
+        </details>
       </div>
 
       {session ? (
         <div>
-          <h2 className="section-title">آخر الحركات</h2>
-          {history.length === 0 ? <p className="mute" style={{ paddingTop: 8 }}>لا حركات بعد. أول طلب مدفوع يظهر هنا.</p> : null}
-          {history.map((e) => {
+          <h2 className="section-title" style={{ marginBottom: 10 }}>آخر الحركات</h2>
+          <div className="switch" role="group" aria-label="نوع الحركات" style={{ gridTemplateColumns: 'repeat(3, minmax(0, 1fr))' }}>
+            {([['all', 'الكل'], ['in', 'مكتسبة'], ['out', 'مستخدمة']] as const).map(([k, l]) => <button key={k} type="button" aria-pressed={view === k} onClick={() => setView(k)}>{l}</button>)}
+          </div>
+          {shown.length === 0 ? <p className="mute" style={{ paddingTop: 8 }}>{view === 'out' ? 'لم تستخدم نقاطك بعد.' : 'لا حركات بعد. أول طلب مدفوع يظهر هنا.'}</p> : null}
+          {shown.map((e) => {
             const t = entryText(e);
             return (
               <div className="line" key={e.id}>

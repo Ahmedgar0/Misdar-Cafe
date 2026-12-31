@@ -15,13 +15,13 @@ export function seedMenu(): Menu {
   return {
     settings: {
       stampMin: 6, stampsForFree: 3, pointsPerRiyal: 1, pointsPerRiyalDiscount: 20, deliveryEnabled: false,
-      storeName: 'بن 249', legalName: '', crNumber: '', vatNumber: '', vatEnabled: false, tableCount: 12, payFirst: false, approveFirst: true, approveTakeaway: true, ordersPaused: false, hours: { enabled: false, days: [] }, openNow: true, whatsapp: '', mapUrl: '', email: '', vatRate: 15,
+      storeName: 'بن 249', legalName: '', crNumber: '', vatNumber: '', vatEnabled: false, tableCount: 12, payFirst: false, approveFirst: true, approveTakeaway: true, ordersPaused: false, hours: { enabled: false, days: [] }, openNow: true, whatsapp: '', mapUrl: '', email: '', banner: { enabled: false }, vatRate: 15,
       address: { street: '', building: '', district: '', city: 'الرياض', postal: '' }, phone: '', receiptFooter: '', invoicePrefix: 'INV-',
     },
     categories: [
-      { id: sudani, name: 'القهوة السودانية والشاي', sort: 0, visible: true },
-      { id: coffee, name: 'القهوة', sort: 1, visible: true },
-      { id: sweets, name: 'الحلويات', sort: 2, visible: true },
+      { id: sudani, name: 'القهوة السودانية والشاي', sort: 0, visible: true, kind: 'menu' },
+      { id: coffee, name: 'القهوة', sort: 1, visible: true, kind: 'menu' },
+      { id: sweets, name: 'الحلويات', sort: 2, visible: true, kind: 'menu' },
     ],
     groups: [
       { id: sugar, name: 'السكر', multi: false, coldOnly: false, defaultIndex: 2, options: opts('بدون سكر', 'سكر خفيف', 'سكر متوسط', 'سكر زيادة') },

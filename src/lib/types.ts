@@ -19,6 +19,15 @@ export interface Category {
   name: string;
   sort: number;
   visible: boolean;
+  /** menu: قائمة المقهى. store: المتجر (بن وأوانٍ) */
+  kind: 'menu' | 'store';
+}
+
+export interface Banner { enabled: boolean; title?: string; text?: string; /** item:<id> أو menu أو store */ target?: string; /** آخر يوم، yyyy-mm-dd */ until?: string }
+export interface FeedbackList {
+  average: number | null;
+  count: number;
+  items: { id: string; createdAt: string; phone: string; table: number | null; rating: number | null; body: string; handledAt: string | null; handledBy: string | null }[];
 }
 
 export interface OptionChoice {
@@ -94,6 +103,7 @@ export interface Settings {
   whatsapp: string;
   mapUrl: string;
   email: string;
+  banner: Banner;
 }
 
 export interface Menu {
@@ -341,4 +351,5 @@ export interface Alerts {
   uncollected: { count: number; total: number } | null;
   voids: { count: number; total: number } | null;
   salesYear: number | null;
+  feedback: number | null;
 }

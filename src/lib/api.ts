@@ -61,6 +61,7 @@ export const api = {
   getTab: (tab: string) => anon<GuestTab>('get_tab', { p_tab: tab }),
   requestBill: (tab: string) => anon<GuestTab>('request_bill', { p_tab: tab }),
   linkTab: (tab: string, token: string) => anon<GuestTab>('link_tab', { p_tab: tab, p_token: token }),
+  sendFeedback: (p: { rating: number | null; body: string; phone: string; table: number | null }, token: string | null) => anon<void>('submit_feedback', { p, p_token: token }),
   callWaiter: (table: number) => anon<void>('call_waiter', { p_table: table }),
   getInvoice: (id: string) => anon<Invoice | null>('get_invoice', { p_id: id }),
   confirmPayment: async (token: string, orderId: string, paymentId: string) => (await t()).confirmPayment(token, orderId, paymentId),

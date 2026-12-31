@@ -11,14 +11,15 @@ import type { Item } from '../lib/types';
 import { useApp } from '../state';
 
 /** القائمة: قسم واحد في كل مرة، يُختار من الدوائر في الأعلى */
-export function MenuPage() {
+export function MenuPage({ kind = 'menu' }: { kind?: 'menu' | 'store' }) {
+  const store = kind === 'store';
   const { menu, service, tab, cart, addLines, removeLine } = useApp();
   const [params, setParams] = useSearchParams();
   const [svcOpen, setSvcOpen] = useState(false);
   const [open, setOpen] = useState<Item | null>(null);
   const [added, setAdded] = useState<{ item: Item; text: string } | null>(null);
   const top = useRef<HTMLDivElement>(null);
-  const sections = useMemo(() => (menu ? menuSections(menu) : []), [menu]);
+  const sections = useMemo(() => (menu ? menuSections(menu, kind) : []), [menu, kind]);
 
   useEffect(() => {
     if (!added) return;
@@ -61,20 +62,22 @@ export function MenuPage() {
   return (
     <div className={'menu' + (count ? ' has-cart' : '')} ref={top}>
       <header className="top">
-        {atTable ? (
+        {store ? (
+          <div className="where"><h1>المتجر</h1><span>تطلبه من هنا، وتستلمه من المقهى</span></div>
+        ) : atTable ? (
           <button type="button" className="where" onClick={() => setSvcOpen(true)}><span>أهلاً بك</span><h1>طاولة {service.table}</h1></button>
         ) : (
           <button type="button" className="where" onClick={() => setSvcOpen(true)}><h1>القائمة</h1><span>{serviceSummary(service)} · <b>تغيير</b></span></button>
         )}
-        {atTable ? <WaiterButton table={service.table} compact /> : null}
+        {atTable && !store ? <WaiterButton table={service.table} compact /> : null}
       </header>
 
       <div className="pad stack notices">
         <ClosedNotice />
-        {mine ? <Link to={'/tab/' + mine.token} className="card-sage row" style={{ textDecoration: 'none', color: 'inherit' }}><b>حساب طاولتك مفتوح</b><span className="action">عرض</span></Link> : null}
+        {mine && !store ? <Link to={'/tab/' + mine.token} className="card-sage row" style={{ textDecoration: 'none', color: 'inherit' }}><b>حساب طاولتك مفتوح</b><span className="action">عرض</span></Link> : null}
       </div>
 
-      <nav className={'cats' + (sections.length > 4 ? ' many' : '')} aria-label="أقسام القائمة" style={sections.length < 4 ? { gridTemplateColumns: `repeat(${sections.length}, minmax(0, 1fr))` } : undefined}>
+      {sections.length > 1 ? <nav className={'cats' + (sections.length > 4 ? ' many' : '')} aria-label={store ? 'أقسام المتجر' : 'أقسام القائمة'} style={sections.length < 4 ? { gridTemplateColumns: `repeat(${sections.length}, minmax(0, 1fr))` } : undefined}>
         {sections.map((c) => {
           const look = categoryLook(c, menu.items);
           return (
@@ -84,7 +87,7 @@ export function MenuPage() {
             </button>
           );
         })}
-      </nav>
+      </nav> : null}
 
       {cur ? (
         <section className="pad" key={cur.id}>
@@ -114,7 +117,7 @@ export function MenuPage() {
             <Footer />
           </div>
         </section>
-      ) : <div className="pad"><div className="dashed">لا توجد أصناف بعد.</div></div>}
+      ) : <div className="pad"><div className="dashed">{store ? 'المتجر يُجهَّز. عد إلينا قريباً.' : 'لا توجد أصناف بعد.'}</div></div>}
 
       {count ? (
         <div className="cart-dock">

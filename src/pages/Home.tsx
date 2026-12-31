@@ -1,13 +1,14 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Footer } from '../components/Footer';
+import { BannerCard, bannerLive } from '../components/Banner';
 import { categoryLook, ItemArt } from '../components/ItemArt';
 import { ItemSheet } from '../components/ItemSheet';
 import { Logo } from '../components/Logo';
 import { ServiceSheet } from '../components/ServiceSheet';
 import { ActiveOrders, ClosedNotice, Icon, StampRow, WaiterButton, Waves } from '../components/ui';
 import { api } from '../lib/api';
-import { describeOrderLine, menuSections, priceFrom, sar, serviceSummary, stampMessage } from '../lib/format';
+import { describeOrderLine, menuSections, priceFrom, reorderLines, sar, serviceSummary, stampMessage } from '../lib/format';
 import type { Item, Order } from '../lib/types';
 import { useApp } from '../state';
 
@@ -37,8 +38,10 @@ export function Home() {
   if (!menu) return null;
   const s = menu.settings;
   const sections = menuSections(menu);
-  const orderable = sections.flatMap((c) => c.items).filter((i) => i.available && i.sizes.some((z) => z.price != null));
-  const featured = orderable.filter((i) => i.featured).slice(0, 4);
+  const sellable = (i: Item) => i.available && i.sizes.some((z) => z.price != null);
+  const orderable = sections.flatMap((c) => c.items).filter(sellable);
+  const goods = menuSections(menu, 'store').flatMap((c) => c.items).filter(sellable);
+  const featured = [...orderable, ...goods].filter((i) => i.featured).slice(0, 5);
   const heroes = featured.length ? featured : orderable.slice(0, 3);
   const more = orderable.filter((i) => !heroes.includes(i)).filter((i, k, a) => a.findIndex((x) => x.name === i.name) === k);
   // نأخذ من كل قسم صنفاً قبل أن نكرر قسماً
@@ -51,12 +54,7 @@ export function Home() {
 
   const reorder = () => {
     if (!last) return;
-    addLines(last.lines
-      .filter((l) => menu.items.some((i) => i.id === l.itemId && i.available))
-      .map((l) => ({
-        itemId: l.itemId, sizeIndex: l.sizeIndex, temp: l.temp, note: l.note, qty: l.qty,
-        choices: l.choices.map((c) => ({ groupId: c.groupId, optionIndexes: c.optionIndexes })),
-      })));
+    addLines(reorderLines(menu, last));
     nav('/cart');
   };
   const go = (k: number) => {
@@ -126,6 +124,8 @@ export function Home() {
         {dine ? <WaiterButton table={service.table} /> : null}
       </div>
 
+      {bannerLive(menu) ? <div className="pad" style={{ paddingTop: 10 }}><BannerCard menu={menu} onItem={setOpen} /></div> : null}
+
       <section className="pad sec">
         <h2 className="h2">القائمة</h2>
         <div className="tiles">
@@ -142,20 +142,8 @@ export function Home() {
         </div>
       </section>
 
-      {tryThese.length > 2 ? (
-        <section className="sec">
-          <h2 className="h2 pad">جرّبها أولاً</h2>
-          <div className="shelf">
-            {tryThese.map((i) => (
-              <button key={i.id} type="button" onClick={() => setOpen(i)}>
-                <span className="shelf-pic"><ItemArt item={i} /><span className="add" aria-hidden="true"><Icon name="plus" size={18} /></span></span>
-                <b>{i.name}</b>
-                <span className="num mute">{priceFrom(i)}</span>
-              </button>
-            ))}
-          </div>
-        </section>
-      ) : null}
+      {tryThese.length > 2 ? <Shelf title="جرّبها أولاً" items={tryThese} onOpen={setOpen} /> : null}
+      {goods.length ? <Shelf title="من المتجر" more="/store" items={goods.slice(0, 8)} onOpen={setOpen} /> : null}
 
       <div className="pad sec">
         <Link to={session ? '/rewards' : '/login'} className="loyal">
@@ -172,5 +160,22 @@ export function Home() {
       {svcOpen ? <ServiceSheet onClose={() => setSvcOpen(false)} /> : null}
       {open ? <ItemSheet item={open} initialTemp={null} onClose={() => setOpen(null)} /> : null}
     </div>
+  );
+}
+
+function Shelf({ title, items, onOpen, more }: { title: string; items: Item[]; onOpen: (i: Item) => void; more?: string }) {
+  return (
+    <section className="sec">
+      <div className="pad row"><h2 className="h2">{title}</h2>{more ? <Link to={more} className="btn-text shelf-more">الكل</Link> : null}</div>
+      <div className="shelf">
+        {items.map((i) => (
+          <button key={i.id} type="button" onClick={() => onOpen(i)}>
+            <span className="shelf-pic"><ItemArt item={i} /><span className="add" aria-hidden="true"><Icon name="plus" size={18} /></span></span>
+            <b>{i.name}</b>
+            <span className="num mute">{priceFrom(i)}</span>
+          </button>
+        ))}
+      </div>
+    </section>
   );
 }

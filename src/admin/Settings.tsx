@@ -1,10 +1,11 @@
 import QRCode from 'qrcode';
 import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { BannerCard, bannerLive } from '../components/Banner';
 import { Logo } from '../components/Logo';
 import { api } from '../lib/api';
 import { DAYS } from '../lib/format';
-import type { DayHours, Hours, Settings } from '../lib/types';
+import type { Banner, DayHours, Hours, Settings } from '../lib/types';
 import { useApp } from '../state';
 import { ErrorBox, Page, ok, rpc, useAction, useStaff } from './shared';
 
@@ -48,6 +49,7 @@ export function SettingsPage() {
           <span className="small mute">{s.payFirst ? 'طلبات الطاولات الجديدة لا تصل للباريستا قبل التحصيل. الحسابات المفتوحة الآن تكمل كما هي.' : 'المعتاد: يطلب الزبون أولاً ويدفع مرة واحدة عند المغادرة.'}</span>
         </div>
         <PinPanel />
+        <BannerPanel />
         <div className={'panel' + (s.ordersPaused ? ' warn' : '')}>
           <h2>الطلب من الموقع وأوقات العمل</h2>
           <label className="row" style={{ justifyContent: 'flex-start', gap: 8 }}><input type="checkbox" checked={s.ordersPaused} onChange={(e) => set({ ordersPaused: e.target.checked })} /> <b>إيقاف استقبال الطلبات الجديدة مؤقتاً</b></label>
@@ -135,6 +137,38 @@ export function SettingsPage() {
       {owner ? <LoginPanel /> : null}
       <TableCodes count={s.tableCount} />
     </Page>
+  );
+}
+
+/** إعلان الرئيسية: صنف جديد أو عرض أو مناسبة، يُحفظ وحده دون بقية الإعدادات */
+function BannerPanel() {
+  const { menu, reloadMenu } = useApp();
+  const [b, setB] = useState<Banner>(() => ({ title: '', text: '', target: 'menu', until: '', ...menu!.settings.banner }));
+  const [saved, setSaved] = useState(false);
+  const act = useAction();
+  if (!menu) return null;
+  const set = (p: Partial<Banner>) => { setB({ ...b, ...p }); setSaved(false); };
+  const save = () => void act.run(async () => { await rpc('staff_save_banner', { p: b }); await reloadMenu(); setSaved(true); });
+  return (
+    <div className="panel">
+      <h2>إعلان الرئيسية</h2>
+      <label className="row" style={{ justifyContent: 'flex-start', gap: 8 }}><input type="checkbox" checked={b.enabled} onChange={(e) => set({ enabled: e.target.checked })} /> <b>إظهار الإعلان للعملاء</b></label>
+      <div className="field"><label htmlFor="bn-title">العنوان</label><input id="bn-title" className="input" maxLength={60} placeholder="مثال: وصل البن الجديد" value={b.title} onChange={(e) => set({ title: e.target.value })} /></div>
+      <div className="field"><label htmlFor="bn-text">سطر توضيحي (اختياري)</label><input id="bn-text" className="input" maxLength={120} value={b.text} onChange={(e) => set({ text: e.target.value })} /></div>
+      <div className="row" style={{ gap: 8 }}>
+        <div className="field grow"><label htmlFor="bn-to">يفتح</label>
+          <select id="bn-to" className="input" value={b.target} onChange={(e) => set({ target: e.target.value })}>
+            <option value="menu">القائمة</option><option value="store">المتجر</option>
+            <optgroup label="صنف محدد">{menu.items.map((i) => <option key={i.id} value={'item:' + i.id}>{i.name}</option>)}</optgroup>
+          </select></div>
+        <div className="field grow"><label htmlFor="bn-until">آخر يوم (اختياري)</label><input id="bn-until" className="input num" type="date" value={b.until} onChange={(e) => set({ until: e.target.value })} /></div>
+      </div>
+      {b.title ? <div className="shop" style={{ minHeight: 0, borderRadius: 28, maxWidth: 380, pointerEvents: 'none' }} aria-hidden="true"><BannerCard menu={menu} banner={b} /></div> : null}
+      {b.enabled && b.title && !bannerLive(menu, b) ? <span className="small">لن يظهر الآن: انتهى تاريخه، أو الصنف مخفي أو نفد، أو المتجر بلا منتجات.</span> : null}
+      <ErrorBox text={act.error} />
+      <button type="button" className="btn btn-line" style={{ alignSelf: 'flex-start' }} disabled={act.busy} onClick={save}>حفظ الإعلان</button>
+      {saved ? <span className="small" role="status">حُفظ الإعلان.</span> : null}
+    </div>
   );
 }
 

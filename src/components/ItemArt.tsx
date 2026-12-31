@@ -8,7 +8,10 @@ const norm = (s: string) => s.replace(/[أإآ]/g, 'ا');
 function productOf(i: Pick<Item, 'name' | 'hot' | 'cold'>): string {
   const n = norm(i.name);
   const has = (...w: string[]) => w.some((x) => n.includes(x));
-  if (has('جبن', 'سودانية')) return 'jebena';
+  if (/(^|\s)(ال)?بن(\s|$)|محصول|محاصيل/.test(n)) return 'bag';
+  if (/فنج[اي]|فناج/.test(n)) return 'fanajin';
+  if (has('سودانية')) return 'jebena';
+  if (has('جبن')) return 'pot';
   if (has('مقنن')) return 'muq';
   if (has('شاي')) return has('حليب') ? 'milktea' : 'redtea';
   if (has('لقيمات')) return 'luq';
@@ -55,6 +58,8 @@ export function ItemArt({ item, className = '', eager = false }: { item: Item; c
 /** لون القسم وصورته من اسمه، وإلا فمن أول أصنافه */
 export function categoryLook(c: Category, items: Item[]): { tone: string; img: string } {
   const n = norm(c.name);
+  if (/(^|\s)(ال)?بن(\s|$)|محصول|محاصيل/.test(n)) return { tone: 'latte', img: productSrc('beans') };
+  if (/اوان|ادوات|جبن/.test(n)) return { tone: 'sage', img: productSrc('pot') };
   if (n.includes('سودان')) return { tone: 'sage', img: productSrc('jebena') };
   if (n.includes('شاي')) return { tone: 'rose', img: productSrc('redtea') };
   if (n.includes('قهوة')) return { tone: 'latte', img: productSrc('cups') };

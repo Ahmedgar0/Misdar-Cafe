@@ -11,7 +11,7 @@ import { errorText } from '../lib/pricing';
 export function MenuAdmin() {
   const [tab, setTab] = useState<'items' | 'cats' | 'groups'>('items');
   return (
-    <Page title="القائمة" actions={
+    <Page title="القائمة والمتجر" actions={
       <div className="seg" style={{ gridTemplateColumns: 'repeat(3, auto)' }}>
         <button type="button" className={tab === 'items' ? 'on' : ''} onClick={() => setTab('items')}>الأصناف</button>
         <button type="button" className={tab === 'cats' ? 'on' : ''} onClick={() => setTab('cats')}>الأقسام</button>
@@ -55,6 +55,8 @@ function ItemsTab() {
     setConfirmDelete(false);
     setError('');
   };
+  // منتج المتجر لا ساخن ولا بارد
+  const inStore = menu.categories.find((c) => c.id === draft?.categoryId)?.kind === 'store';
   const patch = (p: Partial<ItemDraft>) => setDraft((d) => (d ? { ...d, ...p } : d));
   const setSize = (i: number, p: Partial<SizeDraft>) => patch({ sizes: draft!.sizes.map((s, j) => (j === i ? { ...s, ...p } : s)) });
 
@@ -78,7 +80,7 @@ function ItemsTab() {
       ...Object.fromEntries(FACTS.filter(([k]) => s[k] !== '').map(([k]) => [k, Number(s[k])])),
     }));
     if (sizes.length === 0) { setError('أضف حجماً واحداً على الأقل.'); return; }
-    void run(() => rpc('staff_save_item', { p: { ...draft, name, description: draft.description.trim(), noteTitle: draft.noteTitle.trim(), sizes } }));
+    void run(() => rpc('staff_save_item', { p: { ...draft, ...(inStore ? { hot: false, cold: false, freeCupEligible: false } : {}), name, description: draft.description.trim(), noteTitle: draft.noteTitle.trim(), sizes } }));
   };
 
   return (
@@ -117,14 +119,14 @@ function ItemsTab() {
             : <PhotoField key={draft.id} id={draft.id} rev={menu.items.find((i) => i.id === draft.id)?.image ?? 0} onChange={reloadMenu} />}
           <div className="field"><label htmlFor="it-cat">القسم</label>
             <select id="it-cat" className="input" value={draft.categoryId} onChange={(e) => patch({ categoryId: e.target.value })}>
-              {menu.categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+              {(['menu', 'store'] as const).map((k) => <optgroup key={k} label={k === 'menu' ? 'القائمة' : 'المتجر'}>{menu.categories.filter((c) => c.kind === k).map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</optgroup>)}
             </select></div>
-          <div className="stack"><span className="label">التقديم</span>
+          {inStore ? null : <div className="stack"><span className="label">التقديم</span>
             <div className="wrap">
               <button type="button" className={'pill-btn' + (draft.hot ? ' on' : '')} aria-pressed={draft.hot} onClick={() => patch({ hot: !draft.hot })}>ساخن</button>
               <button type="button" className={'pill-btn' + (draft.cold ? ' on' : '')} aria-pressed={draft.cold} onClick={() => patch({ cold: !draft.cold })}>بارد</button>
-            </div></div>
-          <div className="stack"><span className="label">الأحجام والأسعار (ر.س). اترك السعر فارغاً لحجم لم يُسعَّر بعد</span>
+            </div></div>}
+          <div className="stack"><span className="label">{inStore ? 'الأوزان أو المقاسات وأسعارها (ر.س)، مثل: 250 غ، 500 غ، 1 كجم' : 'الأحجام والأسعار (ر.س). اترك السعر فارغاً لحجم لم يُسعَّر بعد'}</span>
             {draft.sizes.map((s, i) => (
               <div className="row" key={i} style={{ gap: 8 }}>
                 <input className="input grow" aria-label="اسم الحجم" value={s.label} onChange={(e) => setSize(i, { label: e.target.value })} />
@@ -132,7 +134,7 @@ function ItemsTab() {
                 <button type="button" className="icon-btn bare" aria-label="حذف الحجم" onClick={() => patch({ sizes: draft.sizes.filter((_, j) => j !== i) })}><Icon name="close" size={18} /></button>
               </div>
             ))}
-            <button type="button" className="pill-btn" style={{ alignSelf: 'flex-start', borderStyle: 'dashed' }} onClick={() => patch({ sizes: [...draft.sizes, blankSize('')] })}>أضف حجماً</button>
+            <button type="button" className="pill-btn" style={{ alignSelf: 'flex-start', borderStyle: 'dashed' }} onClick={() => patch({ sizes: [...draft.sizes, blankSize('')] })}>{inStore ? 'أضف وزناً' : 'أضف حجماً'}</button>
           </div>
           <details>
             <summary style={{ cursor: 'pointer', fontWeight: 600, minHeight: 44, display: 'flex', alignItems: 'center' }}>السعرات والكافيين ومسببات الحساسية</summary>
@@ -168,8 +170,8 @@ function ItemsTab() {
             </div></div>
           <div className="field"><label htmlFor="it-note">حقل نصي يكتبه العميل (اتركه فارغاً لإخفائه)</label>
             <input id="it-note" className="input" placeholder="مثال: صف قهوتك" value={draft.noteTitle} onChange={(e) => patch({ noteTitle: e.target.value })} /></div>
-          <button type="button" className={'pill-btn' + (draft.freeCupEligible ? ' on' : '')} aria-pressed={draft.freeCupEligible} style={{ alignSelf: 'flex-start' }}
-            onClick={() => patch({ freeCupEligible: !draft.freeCupEligible })}>{draft.freeCupEligible ? 'مشمول بالكوب المجاني' : 'غير مشمول بالكوب المجاني'}</button>
+          {inStore ? null : <button type="button" className={'pill-btn' + (draft.freeCupEligible ? ' on' : '')} aria-pressed={draft.freeCupEligible} style={{ alignSelf: 'flex-start' }}
+            onClick={() => patch({ freeCupEligible: !draft.freeCupEligible })}>{draft.freeCupEligible ? 'مشمول بالكوب المجاني' : 'غير مشمول بالكوب المجاني'}</button>}
           <button type="button" className={'pill-btn' + (draft.featured ? ' on' : '')} aria-pressed={draft.featured} style={{ alignSelf: 'flex-start' }}
             onClick={() => patch({ featured: !draft.featured })}>{draft.featured ? 'يظهر في «ابدأ من هنا»' : 'لا يظهر في «ابدأ من هنا»'}</button>
           {error ? <div className="error" role="alert">{error}</div> : null}
@@ -237,9 +239,11 @@ function CatsTab() {
   return (
     <div className="stack" style={{ maxWidth: 820, gap: 12 }}>
       <div className="row">
-        <h2 className="section-title">الأقسام</h2>
+        <h2 className="section-title grow">الأقسام</h2>
+        <button type="button" className="btn btn-line"
+          onClick={() => run(() => rpc('staff_save_category', { p: { id: newId(), name: 'قسم متجر جديد', kind: 'store', visible: true, sort: cats.reduce((m, c) => Math.max(m, c.sort), -1) + 1 } }))}>قسم للمتجر</button>
         <button type="button" className="btn btn-ink"
-          onClick={() => run(() => rpc('staff_save_category', { p: { id: newId(), name: 'قسم جديد', visible: true, sort: cats.reduce((m, c) => Math.max(m, c.sort), -1) + 1 } }))}>قسم جديد</button>
+          onClick={() => run(() => rpc('staff_save_category', { p: { id: newId(), name: 'قسم جديد', kind: 'menu', visible: true, sort: cats.reduce((m, c) => Math.max(m, c.sort), -1) + 1 } }))}>قسم جديد</button>
       </div>
       {error ? <div className="error" role="alert">{error}</div> : null}
       {cats.map((c, i) => {
@@ -252,6 +256,7 @@ function CatsTab() {
               onChange={(e) => setNames({ ...names, [c.id]: e.target.value })} onBlur={save}
               onKeyDown={(e) => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur(); }} />
             <span className="small mute num" style={{ minWidth: 64 }}>{count} صنف</span>
+            <select className="input" aria-label={'مكان ' + c.name} style={{ flex: '0 0 120px' }} value={c.kind} onChange={(e) => run(() => rpc('staff_save_category', { p: { ...c, kind: e.target.value } }))}><option value="menu">القائمة</option><option value="store">المتجر</option></select>
             <button type="button" className="pill-btn" disabled={i === 0} onClick={() => move(c, -1)}>أعلى</button>
             <button type="button" className="pill-btn" disabled={i === cats.length - 1} onClick={() => move(c, 1)}>أسفل</button>
             <button type="button" className={'pill-btn' + (c.visible ? ' on' : '')} aria-pressed={c.visible} onClick={() => run(() => rpc('staff_save_category', { p: { ...c, visible: !c.visible } }))}>{c.visible ? 'ظاهر' : 'مخفي'}</button>
@@ -259,7 +264,7 @@ function CatsTab() {
           </div>
         );
       })}
-      <span className="small mute">الاسم يُحفظ عند الخروج من الحقل. القسم الذي يحتوي أصنافاً لا يُحذف: انقل أصنافه أولاً أو أخفِه.</span>
+      <span className="small mute">الاسم يُحفظ عند الخروج من الحقل. القسم الذي يحتوي أصنافاً لا يُحذف: انقل أصنافه أولاً أو أخفِه. وتظهر صفحة المتجر للعملاء حين يكون في أقسامه منتج واحد على الأقل.</span>
     </div>
   );
 }

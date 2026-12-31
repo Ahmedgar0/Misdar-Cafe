@@ -1,8 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom';
 import { api } from '../lib/api';
-import { describeOrderLine, sar, timeAgo } from '../lib/format';
-import type { Order } from '../lib/types';
 import { errorText } from '../lib/pricing';
 import { useApp } from '../state';
 
@@ -19,9 +17,6 @@ export function Login() {
   const [error, setError] = useState('');
   useEffect(() => { api.loginMode().then(setMode).catch((e) => setError(errorText(e))); }, []);
 
-  const [orders, setOrders] = useState<Order[]>([]);
-  useEffect(() => { if (session) api.myOrders(session.token).then(setOrders).catch(() => {}); }, [session]);
-
   const askCode = mode === 'test' || sent;
   const submit = async (e: FormEvent) => {
     e.preventDefault();
@@ -32,8 +27,9 @@ export function Login() {
         await api.sendCode(phone);
         setSent(true);
       } else {
-        setSession(await api.login(phone, code));
+        const s = await api.login(phone, code);
         nav(next.startsWith('/') && !next.startsWith('//') ? next : '/', { replace: true });
+        setSession(s);
         return;
       }
     } catch (err) {
@@ -42,27 +38,7 @@ export function Login() {
     setBusy(false);
   };
 
-  if (session) {
-    return (
-      <div className="screen">
-        <h1 className="title">حسابي</h1>
-        <div className="card row">
-          <span>رقم الجوال<br /><b dir="ltr" className="ltr num">{session.phone}</b></span>
-          <button type="button" className="btn btn-plain" onClick={() => setSession(null)}>تسجيل الخروج</button>
-        </div>
-        <h2 className="section-title">طلباتي</h2>
-        <div>
-          {orders.map((o) => (
-            <Link key={o.id} to={'/order/' + o.id} className="line" style={{ textDecoration: 'none', color: 'inherit' }}>
-              <span style={{ minWidth: 0 }}><b dir="ltr">{o.number}</b> · <span className="small mute">{timeAgo(o.createdAt)}</span><br /><span className="small">{o.lines.map((l) => describeOrderLine(l).title).join('، ')}</span></span>
-              <span className="num" style={{ fontSize: 13, flexShrink: 0 }}>{o.status === 'cancelled' ? 'ملغى' : sar(o.total)}</span>
-            </Link>
-          ))}
-          {!orders.length ? <p className="mute small">لا طلبات بعد.</p> : null}
-        </div>
-      </div>
-    );
-  }
+  if (session) return <Navigate to={next.startsWith('/') && !next.startsWith('//') && next !== '/' ? next : '/more'} replace />;
 
   return (
     <form className="screen" onSubmit={submit}>

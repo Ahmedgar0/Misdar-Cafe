@@ -14,6 +14,7 @@ const short = (label: string, group: string) => label.replace(new RegExp('(^|\\s
 
 export function ItemSheet({ item, initialTemp, initialSize, onClose }: { item: Item; initialTemp: Temp | null; initialSize?: number; onClose: () => void }) {
   const { menu, addLines } = useApp();
+  const isStore = menu?.categories.find((c) => c.id === item.categoryId)?.kind === 'store';
   const both = item.hot && item.cold;
   const firstPriced = Math.max(0, item.sizes.findIndex((s) => s.price != null));
   const [sizeIndex, setSizeIndex] = useState(initialSize ?? firstPriced);
@@ -81,7 +82,7 @@ export function ItemSheet({ item, initialTemp, initialSize, onClose }: { item: I
 
       {item.sizes.filter((s) => s.price != null).length > 1 ? (
         <div className="stack">
-          <span className="label">الحجم</span>
+          <span className="label">{item.sizes.some((s) => /غ|جم|كيلو|كجم/.test(s.label)) ? 'الوزن' : isStore ? 'المقاس' : 'الحجم'}</span>
           <div className="sizes">
             {item.sizes.map((s, i) => (s.price == null ? null :
               <button key={i} type="button" className={sizeIndex === i ? 'on' : ''}

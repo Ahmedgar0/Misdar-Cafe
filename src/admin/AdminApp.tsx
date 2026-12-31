@@ -8,6 +8,7 @@ import { errorText } from '../lib/pricing';
 import type { Role, StaffMe } from '../lib/types';
 import { Customers } from './Customers';
 import { Dashboard } from './Dashboard';
+import { FeedbackAdmin } from './FeedbackAdmin';
 import { Inventory } from './Inventory';
 import { Invoices } from './Invoices';
 import { MenuAdmin } from './MenuAdmin';
@@ -35,8 +36,9 @@ const SECTIONS: Section[] = [
   { path: 'shifts', label: 'الورديات والصندوق', icon: 'clock', roles: ['owner', 'manager', 'cashier'], el: <Shifts /> },
   { path: 'reports', label: 'التقارير', icon: 'chart', roles: ['owner', 'manager'], el: <Reports /> },
   { path: 'customers', label: 'العملاء', icon: 'users', roles: ['owner', 'manager', 'cashier'], el: <Customers /> },
+  { path: 'feedback', label: 'الملاحظات', icon: 'bean', roles: ['owner', 'manager'], el: <FeedbackAdmin /> },
   { path: 'inventory', label: 'المخزون', icon: 'box', roles: ['owner', 'manager'], el: <Inventory /> },
-  { path: 'menu', label: 'القائمة', icon: 'cup', roles: ['owner', 'manager'], el: <MenuAdmin /> },
+  { path: 'menu', label: 'القائمة والمتجر', icon: 'cup', roles: ['owner', 'manager'], el: <MenuAdmin /> },
   { path: 'staff', label: 'الموظفون', icon: 'users', roles: ['owner'], el: <StaffPage /> },
   { path: 'zatca', label: 'الربط مع الهيئة', icon: 'shield', roles: ['owner', 'manager'], el: <Zatca /> },
   { path: 'settings', label: 'الإعدادات', icon: 'gear', roles: ['owner', 'manager'], el: <SettingsPage /> },
@@ -73,6 +75,7 @@ export function AdminApp() {
               <Icon name={s.icon} size={20} />{s.label}
               {s.path === 'orders' && (alerts?.newOrders ?? 0) > 0 ? <span className="count" title="طلبات جديدة">{alerts!.newOrders}</span> : null}
               {s.path === 'tables' && attention > 0 ? <span className="count" title="تحتاج قبولاً أو تطلب الحساب">{attention}</span> : null}
+              {s.path === 'feedback' && (alerts?.feedback ?? 0) > 0 ? <span className="count" title="ملاحظات جديدة">{alerts!.feedback}</span> : null}
               {s.path === '' && (alerts?.calls ?? 0) > 0 ? <span className="count" title="نداءات النادل">{alerts!.calls}</span> : null}
             </NavLink>
           ))}

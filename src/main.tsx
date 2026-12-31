@@ -8,6 +8,7 @@ import { Home } from './pages/Home';
 import { Info, Privacy } from './pages/Info';
 import { InvoicePage } from './pages/InvoicePage';
 import { Login } from './pages/Login';
+import { Faq, Feedback, More, MyOrders } from './pages/More';
 import { MenuPage } from './pages/MenuPage';
 import { OrderPage } from './pages/OrderPage';
 import { Pay, PayReturn } from './pages/Pay';
@@ -30,7 +31,12 @@ createRoot(document.getElementById('root')!).render(
           <Route element={<Shell />}>
             <Route path="/" element={<Home />} />
             <Route path="/t/:n" element={<TableEntry />} />
-            <Route path="/menu" element={<MenuPage />} />
+            <Route path="/menu" element={<MenuPage key="menu" />} />
+            <Route path="/store" element={<MenuPage key="store" kind="store" />} />
+            <Route path="/more" element={<More />} />
+            <Route path="/orders" element={<MyOrders />} />
+            <Route path="/feedback" element={<Feedback />} />
+            <Route path="/faq" element={<Faq />} />
             <Route path="/cart" element={<Cart />} />
             <Route path="/login" element={<Login />} />
             <Route path="/info" element={<Info />} />

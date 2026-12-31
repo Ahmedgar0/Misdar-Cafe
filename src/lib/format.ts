@@ -8,10 +8,16 @@ export function priceFrom(i: Item): string {
   return (p.length > 1 ? 'من ' : '') + sar(Math.min(...p));
 }
 /** الأقسام الظاهرة بأصنافها مرتبة. قسم بلا أصناف لا يظهر للعميل */
-export function menuSections(menu: Menu): (Category & { items: Item[] })[] {
-  return menu.categories.filter((c) => c.visible).sort((a, b) => a.sort - b.sort)
+export function menuSections(menu: Menu, kind: Category['kind'] = 'menu'): (Category & { items: Item[] })[] {
+  return menu.categories.filter((c) => c.visible && c.kind === kind).sort((a, b) => a.sort - b.sort)
     .map((c) => ({ ...c, items: menu.items.filter((i) => i.categoryId === c.id).sort((a, b) => a.sort - b.sort) }))
     .filter((c) => c.items.length > 0);
+}
+/** أسطر طلب سابق جاهزة للسلة، مما لا يزال متاحاً */
+export function reorderLines(menu: Menu, o: Order): Omit<CartLine, 'key'>[] {
+  const shown = new Set(menu.categories.filter((c) => c.visible).map((c) => c.id));
+  return o.lines.filter((l) => !l.voided && menu.items.some((i) => i.id === l.itemId && i.available && shown.has(i.categoryId) && i.sizes[l.sizeIndex]?.price != null))
+    .map((l) => ({ itemId: l.itemId, sizeIndex: l.sizeIndex, temp: l.temp, note: l.note, qty: l.qty, choices: l.choices.map((c) => ({ groupId: c.groupId, optionIndexes: c.optionIndexes })) }));
 }
 export const tempLabel = (t: Temp | null): string => (t === 'hot' ? 'ساخن' : t === 'cold' ? 'بارد' : '');
 
