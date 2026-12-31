@@ -23,7 +23,7 @@ npm run build
 ### 1. Supabase
 
 1. أنشئ مشروعاً في supabase.com.
-2. من SQL Editor شغّل محتوى `supabase/schema.sql` كاملاً، ثم `supabase/002_admin_pos.sql`، ثم `supabase/003_open_tabs.sql`، ثم `supabase/004_customer.sql` (بالترتيب، كل ملف كاملاً). الملف الثاني يضيف الكاشير والفواتير والورديات والمخزون والأدوار والربط مع الهيئة، ويمكن تشغيله أكثر من مرة دون ضرر.
+2. من SQL Editor شغّل محتوى `supabase/schema.sql` كاملاً، ثم `supabase/002_admin_pos.sql`، ثم `supabase/003_open_tabs.sql`، ثم `supabase/004_customer.sql`، ثم `supabase/005_menu.sql` (بالترتيب، كل ملف كاملاً). الملف الثاني يضيف الكاشير والفواتير والورديات والمخزون والأدوار والربط مع الهيئة، ويمكن تشغيله أكثر من مرة دون ضرر.
 3. أول حساب (المالك): من Authentication › Users أنشئ مستخدماً بالبريد وكلمة المرور، ثم:
    ```sql
    insert into staff (user_id) values ('معرّف-المستخدم-من-صفحة-Users');
@@ -118,6 +118,7 @@ supabase/schema.sql       قاعدة البيانات الأساسية
 supabase/002_admin_pos.sql الكاشير والفواتير والورديات والمخزون والأدوار والهيئة
 supabase/003_open_tabs.sql الحساب المفتوح، موافقة المدير، سجل العمليات، رمز SMS
 supabase/004_customer.sql  قبول السفري، إلغاء العميل، أوقات العمل، التواصل، مسببات الحساسية
+supabase/005_menu.sql      صور الأصناف، الأصناف المميزة، حالة الطاولة للجوال الثاني
 supabase/*.test.ts        اختبارات القاعدة (PGlite)
 netlify/functions/        التحقق من الدفع، إنشاء الموظفين، الربط مع الهيئة، المهمة المجدولة
 netlify/zatca/            توليد XML (UBL 2.1)، التوقيع، رمز QR، طلب الشهادة، واجهة الهيئة

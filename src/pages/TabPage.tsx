@@ -4,7 +4,7 @@ import { CancelButton, Loading, WaiterButton, Waves } from '../components/ui';
 import { api } from '../lib/api';
 import { describeOrderLine, sar } from '../lib/format';
 import { errorText } from '../lib/pricing';
-import type { GuestTab, OrderStatus } from '../lib/types';
+import type { GuestTab, OrderLine, OrderStatus } from '../lib/types';
 import { useApp } from '../state';
 
 const ROUND: Partial<Record<OrderStatus, string>> = {
@@ -23,10 +23,14 @@ function headline(t: GuestTab): [string, string] {
   }
 }
 
+const STEPS = ['استُلم', 'يُحضَّر', 'في الطريق إليك'];
+const STEP: Partial<Record<OrderStatus, number>> = { held: 0, new: 1, preparing: 2, ready: 3 };
+const lineKey = (l: OrderLine) => JSON.stringify([l.itemId, l.sizeIndex, l.temp, l.note, l.choices.map((c) => c.optionIndexes)]);
+
 /** حساب الطاولة على جوال العميل: طلباته وحالتها، والمجموع، وطلب الحساب */
 export function TabPage() {
   const { token = '' } = useParams();
-  const { session, setTab, tab, menu, refreshMe, service, leaveTable } = useApp();
+  const { session, setTab, tab, menu, refreshMe, service, leaveTable, addLines, cart } = useApp();
   const [t, setT] = useState<GuestTab | null>(null);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
@@ -53,6 +57,13 @@ export function TabPage() {
 
   if (error && !t) return <div className="screen"><div className="error" role="alert">{error}</div><Link to="/" className="btn btn-plain">الرئيسية</Link></div>;
   if (!t || !menu) return <Loading />;
+  // آخر ما طُلب، بلا تكرار، ومما لا يزال متاحاً
+  const again = [...t.rounds].reverse().filter((r) => r.status !== 'cancelled').flatMap((r) => r.lines)
+    .filter((l, i, a) => a.findIndex((x) => lineKey(x) === lineKey(l)) === i)
+    .filter((l) => { const m = menu.items.find((x) => x.id === l.itemId); return !!m?.available && m.sizes[l.sizeIndex]?.price != null; }).slice(0, 4);
+  const current = [...t.rounds].reverse().find((r) => STEP[r.status] != null);
+  const step = current ? STEP[current.status]! : 0;
+  const inCart = cart.reduce((a, l) => a + l.qty, 0);
   const [title, text] = headline(t);
   const s = menu.settings;
 
@@ -74,7 +85,7 @@ export function TabPage() {
         <Waves />
         <div className="inner" style={{ gap: 8 }}>
           <span className="small soft">{t.name}</span>
-          <h1 style={{ fontSize: 26, fontWeight: 700 }} role="status">{title}</h1>
+          <div className="row"><h1 style={{ fontSize: 26, fontWeight: 800 }} role="status">{title}</h1><b className="num" style={{ fontSize: 24, flexShrink: 0 }}>{sar(t.total)}</b></div>
           <p style={{ fontSize: 13, color: '#E3E6DA' }}>{text}</p>
         </div>
       </div>
@@ -82,9 +93,31 @@ export function TabPage() {
       {error ? <div className="error" role="alert">{error}</div> : null}
       {t.status === 'paid' ? <Link to="/" className="btn btn-ink btn-block">الرئيسية</Link> : null}
       {t.status === 'cancelled' ? <Link to="/menu" className="btn btn-ink btn-block">اطلب من جديد</Link> : null}
-      {live ? <Link to="/menu" className="btn btn-ink btn-block">اطلب المزيد</Link> : null}
+      {live && current ? (
+        <div className="card-sage stack" role="status">
+          <b style={{ fontSize: 16 }}>{current.status === 'held' ? 'طلبك بانتظار التأكيد' : current.status === 'ready' ? 'طلبك في الطريق إليك' : current.status === 'preparing' ? 'طلبك قيد التحضير' : 'وصل طلبك للتحضير'}</b>
+          <div className="track" aria-hidden="true">{STEPS.map((x, i) => <span key={x} className={i < step ? 'on' : ''}>{x}</span>)}</div>
+        </div>
+      ) : null}
+      {live && again.length ? (
+        <section>
+          <h2 className="section-title">أعد طلبك بضغطة</h2>
+          {again.map((l) => {
+            const d = describeOrderLine({ ...l, qty: 1 });
+            return (
+              <div className="line" key={lineKey(l)}>
+                <span style={{ minWidth: 0 }}><b>{d.title}</b>{d.meta ? <><br /><span className="small mute">{d.meta}</span></> : null}</span>
+                <button type="button" className="btn btn-line" style={{ minHeight: 44, flexShrink: 0 }} aria-label={'أضف ' + d.title + ' إلى السلة'}
+                  onClick={() => addLines([{ itemId: l.itemId, sizeIndex: l.sizeIndex, temp: l.temp, note: l.note, qty: 1, choices: l.choices.map((c) => ({ groupId: c.groupId, optionIndexes: c.optionIndexes })) }])}>+ أضف</button>
+              </div>
+            );
+          })}
+        </section>
+      ) : null}
+      {live ? <Link to={inCart ? '/cart' : '/menu'} className="btn btn-ink btn-block">{inCart ? `راجع وأرسل (${inCart})` : 'اطلب المزيد'}</Link> : null}
 
       <div className="card stack">
+        <h2 className="section-title">تفاصيل الحساب</h2>
         {t.rounds.map((r) => (
           <div key={r.id} className="stack" style={{ gap: 6, paddingBottom: 10, borderBottom: '1px solid var(--line)' }}>
             <div className="row"><span className="small mute" dir="ltr">{r.number}</span><span className={'status ' + r.status}>{ROUND[r.status] ?? ''}</span></div>

@@ -49,6 +49,10 @@ export interface Item {
   /** عنوان الحقل النصي الذي يكتبه العميل، مثل «صف قهوتك». فارغ = بلا حقل */
   noteTitle: string;
   allergens: string[];
+  /** رقم نسخة الصورة، 0 = بلا صورة */
+  image: number;
+  /** يظهر في «ابدأ من هنا» أعلى القائمة */
+  featured: boolean;
   available: boolean;
   freeCupEligible: boolean;
   sort: number;
@@ -111,6 +115,8 @@ export interface Service {
   pickup: Pickup;
   /** وقت تحديد الطاولة، ليُفك ارتباطها بعد ساعات */
   tableAt?: number;
+  /** أكّد العميل أنه مع المجموعة صاحبة الحساب المفتوح على الطاولة */
+  joined?: boolean;
 }
 
 export interface LineChoice {

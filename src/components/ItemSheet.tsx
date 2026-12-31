@@ -3,16 +3,23 @@ import { nutritionText, sar } from '../lib/format';
 import { groupApplies } from '../lib/pricing';
 import type { Item, Temp } from '../lib/types';
 import { useApp } from '../state';
-import { Icon, Sheet, SheetHead } from './ui';
+import { ItemArt } from './ItemArt';
+import { Icon, Sheet } from './ui';
 
-export function ItemSheet({ item, initialTemp, onClose }: { item: Item; initialTemp: Temp | null; onClose: () => void }) {
+/** أوصاف جاهزة لحقل «صف قهوتك»، يضغطها العميل بدل الكتابة */
+const QUICK_NOTES = ['زنجبيل زيادة', 'بدون زنجبيل', 'تحميص غامق', 'سكر على جنب'];
+
+export function ItemSheet({ item, initialTemp, initialSize, onClose }: { item: Item; initialTemp: Temp | null; initialSize?: number; onClose: () => void }) {
   const { menu, addLines } = useApp();
   const both = item.hot && item.cold;
   const firstPriced = Math.max(0, item.sizes.findIndex((s) => s.price != null));
-  const [sizeIndex, setSizeIndex] = useState(firstPriced);
+  const [sizeIndex, setSizeIndex] = useState(initialSize ?? firstPriced);
   const [temp, setTemp] = useState<Temp | null>(both ? initialTemp : null);
   const [sel, setSel] = useState<Record<string, number[]>>({});
   const [note, setNote] = useState('');
+  const [tags, setTags] = useState<string[]>([]);
+  const [writing, setWriting] = useState(false);
+  const quickNotes = /قهوت/.test(item.noteTitle) ? QUICK_NOTES : [];
   const [qty, setQty] = useState(1);
 
   const groups = useMemo(
@@ -36,7 +43,7 @@ export function ItemSheet({ item, initialTemp, onClose }: { item: Item; initialT
   const add = () => {
     if (disabled) return;
     addLines([{
-      itemId: item.id, sizeIndex, temp: both ? temp : null, note: item.noteTitle ? note.trim() : '', qty,
+      itemId: item.id, sizeIndex, temp: both ? temp : null, note: item.noteTitle ? [...tags, note.trim()].filter(Boolean).join('، ') : '', qty,
       choices: groups
         .map((g) => ({ groupId: g.id, optionIndexes: picked(g.id, g.multi, g.defaultIndex) }))
         .filter((c) => c.optionIndexes.length > 0),
@@ -46,7 +53,14 @@ export function ItemSheet({ item, initialTemp, onClose }: { item: Item; initialT
 
   return (
     <Sheet label={'تخصيص ' + item.name} onClose={onClose}>
-      <SheetHead title={item.name} sub={item.description} onClose={onClose} />
+      <div className="sheet-hero">
+        <ItemArt item={item} className="art hero-art" />
+        <button type="button" className="icon-btn" aria-label="إغلاق" onClick={onClose}><Icon name="close" size={18} /></button>
+      </div>
+      <div>
+        <h2 style={{ fontSize: 24, fontWeight: 800 }}>{item.name}</h2>
+        {item.description ? <p className="mute">{item.description}</p> : null}
+      </div>
 
       {both ? (
         <div className="stack">
@@ -65,11 +79,11 @@ export function ItemSheet({ item, initialTemp, onClose }: { item: Item; initialT
       {item.sizes.filter((s) => s.price != null).length > 1 ? (
         <div className="stack">
           <span className="label">الحجم</span>
-          <div className="wrap">
+          <div className="sizes">
             {item.sizes.map((s, i) => (s.price == null ? null :
-              <button key={i} type="button" className={'chip' + (sizeIndex === i ? ' on' : '')}
+              <button key={i} type="button" className={sizeIndex === i ? 'on' : ''}
                 aria-pressed={sizeIndex === i} onClick={() => setSizeIndex(i)}>
-                {s.label} · {sar(s.price)}
+                <b>{s.label}</b><span className="num">{sar(s.price)}</span>
               </button>
             ))}
           </div>
@@ -101,15 +115,26 @@ export function ItemSheet({ item, initialTemp, onClose }: { item: Item; initialT
       ))}
 
       {item.noteTitle ? (
-        <div className="field">
-          <label htmlFor="item-note" style={{ fontSize: 15, fontWeight: 700, color: 'var(--olive)' }}>{item.noteTitle}</label>
-          <textarea id="item-note" className="input" maxLength={160} value={note} onChange={(e) => setNote(e.target.value)}
-            placeholder="مثال: زنجبيل زيادة، تحميص غامق، سكر على جنب" />
-          <span className="small mute">نحضّرها كما تصفها.</span>
+        <div className="stack">
+          <span className="label">{item.noteTitle} (اختياري)</span>
+          {quickNotes.length ? (
+            <div className="wrap">
+              {quickNotes.map((q) => {
+                const on = tags.includes(q);
+                return <button key={q} type="button" className={'chip' + (on ? ' on' : '')} aria-pressed={on}
+                  onClick={() => setTags(on ? tags.filter((x) => x !== q) : [...tags.filter((x) => !(x.includes('زنجبيل') && q.includes('زنجبيل'))), q])}>{q}</button>;
+              })}
+              {!writing ? <button type="button" className="chip" onClick={() => setWriting(true)}>اكتب ملاحظة</button> : null}
+            </div>
+          ) : null}
+          {writing || !quickNotes.length ? (
+            <textarea id="item-note" className="input" aria-label={item.noteTitle} maxLength={100} value={note} autoFocus={writing} onChange={(e) => setNote(e.target.value)}
+              placeholder="اكتب كيف تحبها" />
+          ) : null}
         </div>
       ) : null}
 
-      <div className="row">
+      <div className="row sheet-foot">
         <div className="qty">
           <button type="button" aria-label="إنقاص الكمية" onClick={() => setQty(Math.max(1, qty - 1))}>−</button>
           <span className="num">{qty}</span>

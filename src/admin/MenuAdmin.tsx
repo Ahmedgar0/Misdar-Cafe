@@ -1,5 +1,7 @@
 import { useState } from 'react';
+import { useItemImage } from '../components/ItemArt';
 import { Icon } from '../components/ui';
+import { shrinkImage } from '../lib/image';
 import { newId } from '../lib/api';
 import type { Category, Item, OptionGroup, Size } from '../lib/types';
 import { useApp } from '../state';
@@ -45,7 +47,7 @@ function ItemsTab() {
   const blank = (): ItemDraft => ({
     id: newId(), categoryId: menu.categories[0]?.id ?? '', name: '', description: '', hot: true, cold: false, groupIds: [],
     noteTitle: '', available: true, freeCupEligible: false, sort: menu.items.reduce((m, i) => Math.max(m, i.sort), -1) + 1,
-    allergens: [], sizes: [blankSize('عادي')],
+    allergens: [], image: 0, featured: false, sizes: [blankSize('عادي')],
   });
   const edit = (it: Item) => {
     setDraft({ ...it, sizes: it.sizes.map((s) => ({ label: s.label, price: str(s.price), kcal: str(s.kcal), walk: str(s.walk), caffeine: str(s.caffeine), salt: str(s.salt) })) });
@@ -111,6 +113,8 @@ function ItemsTab() {
             <input id="it-name" className="input" value={draft.name} onChange={(e) => patch({ name: e.target.value })} /></div>
           <div className="field"><label htmlFor="it-desc">وصف قصير (اختياري)</label>
             <input id="it-desc" className="input" value={draft.description} onChange={(e) => patch({ description: e.target.value })} /></div>
+          {isNew ? <span className="small">احفظ الصنف أولاً، ثم افتحه لإضافة صورته.</span>
+            : <PhotoField key={draft.id} id={draft.id} rev={menu.items.find((i) => i.id === draft.id)?.image ?? 0} onChange={reloadMenu} />}
           <div className="field"><label htmlFor="it-cat">القسم</label>
             <select id="it-cat" className="input" value={draft.categoryId} onChange={(e) => patch({ categoryId: e.target.value })}>
               {menu.categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
@@ -166,6 +170,8 @@ function ItemsTab() {
             <input id="it-note" className="input" placeholder="مثال: صف قهوتك" value={draft.noteTitle} onChange={(e) => patch({ noteTitle: e.target.value })} /></div>
           <button type="button" className={'pill-btn' + (draft.freeCupEligible ? ' on' : '')} aria-pressed={draft.freeCupEligible} style={{ alignSelf: 'flex-start' }}
             onClick={() => patch({ freeCupEligible: !draft.freeCupEligible })}>{draft.freeCupEligible ? 'مشمول بالكوب المجاني' : 'غير مشمول بالكوب المجاني'}</button>
+          <button type="button" className={'pill-btn' + (draft.featured ? ' on' : '')} aria-pressed={draft.featured} style={{ alignSelf: 'flex-start' }}
+            onClick={() => patch({ featured: !draft.featured })}>{draft.featured ? 'يظهر في «ابدأ من هنا»' : 'لا يظهر في «ابدأ من هنا»'}</button>
           {error ? <div className="error" role="alert">{error}</div> : null}
           <div className="row" style={{ gap: 8 }}>
             <button type="button" className="btn btn-olive grow" onClick={save}>حفظ الصنف</button>
@@ -176,6 +182,35 @@ function ItemsTab() {
             : <button type="button" className="pill-btn" onClick={() => setConfirmDelete(true)}>حذف الصنف</button>) : null}
         </div>
       ) : null}
+    </div>
+  );
+}
+
+/** صورة الصنف: تُصغَّر في المتصفح قبل الرفع، وتُحفظ فوراً دون انتظار «حفظ الصنف» */
+function PhotoField({ id, rev, onChange }: { id: string; rev: number; onChange: () => Promise<void> }) {
+  const src = useItemImage(id, rev);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const send = async (work: () => Promise<{ mime: string; data: string }>) => {
+    setBusy(true);
+    try {
+      const x = await work();
+      await rpc('staff_set_item_image', { p_id: id, p_mime: x.mime, p_data: x.data });
+      await onChange();
+      setError('');
+    } catch (e) { setError(errorText(e)); }
+    setBusy(false);
+  };
+  return (
+    <div className="stack">
+      <span className="label">صورة الصنف (تُقص مربعة من المنتصف)</span>
+      <div className="row" style={{ justifyContent: 'flex-start' }}>
+        {src ? <img src={src} alt="صورة الصنف الحالية" style={{ width: 88, height: 88, borderRadius: 18, objectFit: 'cover' }} /> : null}
+        <label className="pill-btn file-btn">{busy ? 'جارٍ الرفع' : src ? 'تغيير الصورة' : 'إضافة صورة'}
+          <input type="file" accept="image/*" disabled={busy} onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) void send(() => shrinkImage(f)); }} /></label>
+        {src ? <button type="button" className="pill-btn" disabled={busy} onClick={() => void send(async () => ({ mime: '', data: '' }))}>حذف الصورة</button> : null}
+      </div>
+      {error ? <div className="error" role="alert">{error}</div> : null}
     </div>
   );
 }
@@ -279,7 +314,7 @@ function GroupCard({ group, run }: { group: OptionGroup; run: (fn: () => Promise
       {d.options.map((o, i) => (
         <div className="row" key={i} style={{ gap: 8 }}>
           {!d.multi ? (
-            <input type="radio" name={'def-' + d.id} aria-label={'افتراضي: ' + (o.label || 'خيار')} checked={d.defaultIndex === i} onChange={() => patch({ defaultIndex: i })} style={{ width: 20, height: 20, accentColor: '#2F3B25' }} />
+            <input type="radio" name={'def-' + d.id} aria-label={'افتراضي: ' + (o.label || 'خيار')} checked={d.defaultIndex === i} onChange={() => patch({ defaultIndex: i })} style={{ width: 20, height: 20, accentColor: '#4A5230' }} />
           ) : null}
           <input className="input grow" aria-label="اسم الخيار" value={o.label} onChange={(e) => setOpt(i, { label: e.target.value })} />
           <input className="input num" aria-label="السعر الإضافي" style={{ width: 76 }} type="number" min={0} step="0.5" placeholder="0" value={o.price} onChange={(e) => setOpt(i, { price: e.target.value })} />

@@ -53,7 +53,7 @@ export function ServiceSheet({ onClose }: { onClose: () => void }) {
             <input id="table-no" className="input num" style={{ maxWidth: 110 }} type="number" min={1} inputMode="numeric"
               value={tableInput} onChange={(e) => setTableInput(e.target.value)} />
             <button type="button" className="btn btn-olive" disabled={!(tableNo > 0)}
-              onClick={() => setService({ table: tableNo, tableSource: 'manual', later: false })}>تأكيد</button>
+              onClick={() => setService({ table: tableNo, tableSource: 'manual', later: false, joined: false })}>تأكيد</button>
           </div>
           <button type="button" className={'chip block' + (service.later ? ' on' : '')} aria-pressed={service.later}
             onClick={() => setService({ later: !service.later })}>

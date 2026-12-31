@@ -11,7 +11,7 @@ const WAVE =
   'M-20 100C60 74 130 126 200 100S340 74 420 100M-20 130C60 104 130 156 200 130S340 104 420 130M-20 160C60 134 130 186 200 160S340 134 420 160' +
   'M-20 190C60 164 130 216 200 190S340 164 420 190M-20 220C60 194 130 246 200 220S340 194 420 220';
 
-export function Waves({ stroke = '#475636', className = 'waves' }: { stroke?: string; className?: string }) {
+export function Waves({ stroke = '#5B643E', className = 'waves' }: { stroke?: string; className?: string }) {
   return (
     <svg aria-hidden="true" className={className} viewBox="0 0 400 220" preserveAspectRatio="none">
       <path d={WAVE} fill="none" stroke={stroke} strokeWidth="1.2" vectorEffect="non-scaling-stroke" />
@@ -86,7 +86,7 @@ export function SheetHead({ title, sub, onClose }: { title: string; sub?: string
 /** بطاقة الأختام. tone يحدد ألوانها فوق الزيتي أو الأسود */
 export function StampRow({ stamps, need, tone }: { stamps: number; need: number; tone: 'olive' | 'ink' }) {
   const fill = '#EFEBE1';
-  const onInk = tone === 'olive' ? '#2F3B25' : '#11120F';
+  const onInk = tone === 'olive' ? '#4A5230' : '#11120F';
   const offBd = tone === 'olive' ? '#A9B39A' : '#8D9086';
   const offFg = tone === 'olive' ? '#D5D8CC' : '#C9CCC1';
   const ready = stamps >= need;
@@ -155,7 +155,7 @@ export function ActiveOrders({ orders }: { orders: Order[] }) {
 }
 
 /** نداء النادل: متاح لكل من له طاولة محددة */
-export function WaiterButton({ table }: { table: number | null }) {
+export function WaiterButton({ table, compact = false }: { table: number | null; compact?: boolean }) {
   const key = 'misdar.waiter.' + table;
   const [called, setCalled] = useState(() => {
     try { return sessionStorage.getItem(key) === '1'; } catch { return false; }
@@ -176,6 +176,11 @@ export function WaiterButton({ table }: { table: number | null }) {
     setCalled(false);
     try { sessionStorage.removeItem(key); } catch { /* نتجاهل */ }
   };
+  if (compact) return (
+    <button type="button" className="waiter-pill" onClick={called ? reset : call} aria-live="polite">
+      <Icon name="bell" size={18} /> {error ? 'تعذر النداء، أعد المحاولة' : called ? 'النادل في الطريق' : 'نداء النادل'}
+    </button>
+  );
   if (called) {
     return (
       <div className="notice row" role="status">

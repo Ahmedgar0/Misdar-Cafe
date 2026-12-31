@@ -15,6 +15,8 @@ export const ERROR_TEXT: Record<string, string> = {
   BAD_CODE: 'رمز التحقق غير صحيح.',
   BAD_PHONE: 'اكتب رقم جوال سعودياً يبدأ بـ 05.',
   EMPTY: 'سلتك فارغة.',
+  BAD_IMAGE: 'تعذر حفظ الصورة. اختر صورة أخرى بصيغة JPG أو PNG.',
+  BAD_TABLE: 'رقم الطاولة غير موجود.',
   TABLE_REQUIRED: 'حدد طاولتك أولاً.',
   ITEM_UNAVAILABLE: 'أحد الأصناف لم يعد متاحاً. احذفه من السلة.',
   SIZE: 'أحد الأحجام بلا سعر بعد.',
@@ -99,6 +101,12 @@ export function groupApplies(item: Item, group: OptionGroup, temp: Temp | null):
   if (!item.groupIds.includes(group.id)) return false;
   if (group.coldOnly && temp !== 'cold') return false;
   return true;
+}
+
+/** الخيارات المعتادة للصنف: ما يُضاف حين يطلب العميل بضغطة واحدة */
+export function defaultChoices(menu: Menu, item: Item, temp: Temp | null): LineChoice[] {
+  return menu.groups.filter((g) => !g.multi && g.options.length > 0 && groupApplies(item, g, temp))
+    .map((g) => ({ groupId: g.id, optionIndexes: [Math.min(g.defaultIndex, g.options.length - 1)] }));
 }
 
 export function resolveTemp(item: Item, temp: Temp | null): Temp | null {

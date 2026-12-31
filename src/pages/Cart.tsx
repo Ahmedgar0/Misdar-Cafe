@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import { JoinPanel } from '../components/JoinPanel';
 import { ServiceSheet } from '../components/ServiceSheet';
-import { ClosedNotice, Icon, ServiceBar, Waves } from '../components/ui';
+import { ClosedNotice, Icon, ServiceBar, Sheet, Waves } from '../components/ui';
 import { api } from '../lib/api';
 import { describeCartLine, sar } from '../lib/format';
 import { computeTotals, errorText, freeCupReady, needsArrival } from '../lib/pricing';
@@ -13,7 +14,7 @@ import { PK } from './Pay';
 const ONLINE = !!PK || api.mode === 'demo';
 
 export function Cart() {
-  const { menu, cart, removeLine, setQty, clearCart, dropped, clearDropped, reloadMenu, service, session, loyalty, refreshMe, setLastOrderId, tab, setTab } = useApp();
+  const { menu, cart, removeLine, setQty, clearCart, dropped, clearDropped, reloadMenu, service, setService, session, loyalty, refreshMe, setLastOrderId, tab, setTab } = useApp();
   const nav = useNavigate();
   const [svcOpen, setSvcOpen] = useState(false);
   const [usePoints, setUsePoints] = useState(false);
@@ -21,6 +22,7 @@ export function Cart() {
   const [pay, setPay] = useState<PayMethod>('cashier');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const [join, setJoin] = useState(false);
 
   const views = menu ? cart.map((l) => ({ l, v: describeCartLine(menu, l) })) : [];
   useEffect(() => { void reloadMenu(); }, [reloadMenu]);
@@ -57,11 +59,13 @@ export function Cart() {
   else if (t.qualifies) hint = 'هذا الطلب يضيف ختماً إلى بطاقتك بعد الدفع.';
   else hint = 'أضف ' + sar(s.stampMin - t.total) + ' ليُحتسب الطلب ختماً. الحد الأدنى ' + sar(s.stampMin) + '.';
 
-  const submit = async () => {
+  const submit = async (joined = !!service.joined) => {
     if (atTable) {
       setBusy(true);
       setError('');
       try {
+        // حساب مفتوح لم يبدأه هذا الجوال: يؤكد العميل أنه مع أصحابه قبل أن يدخل طلبه فيه
+        if (!joined && tab?.table !== service.table && (await api.tableState(service.table!)).open) { setJoin(true); setBusy(false); return; }
         const g = await api.placeTableOrder(service.table!, lines.map(({ l: { key: _key, ...rest } }) => rest), session?.token ?? null);
         clearCart();
         setTab({ token: g.token, table: g.table });
@@ -160,7 +164,7 @@ export function Cart() {
                 const on = free?.itemId === o.itemId && free?.temp === o.temp;
                 return (
                   <button key={o.label} type="button" className="chip" aria-pressed={on}
-                    style={on ? { background: '#EFEBE1', borderColor: '#EFEBE1', color: '#2F3B25' } : { background: 'transparent', borderColor: '#A9B39A', color: '#EFEBE1' }}
+                    style={on ? { background: '#F4F3EE', borderColor: '#F4F3EE', color: '#4A5230' } : { background: 'transparent', borderColor: '#A9B39A', color: '#EFEBE1' }}
                     onClick={() => setFree(on ? null : { itemId: o.itemId, temp: o.temp })}>{o.label}</button>
                 );
               })}
@@ -200,12 +204,17 @@ export function Cart() {
           ) : null}
 
           {error ? <div className="error" role="alert">{error}</div> : null}
-          <button type="button" className="btn btn-ink btn-block" disabled={busy || closed || (!svcReady && (atTable || !!session))} onClick={submit}>
+          <button type="button" className="btn btn-ink btn-block" disabled={busy || closed || (!svcReady && (atTable || !!session))} onClick={() => void submit()}>
             {busy ? 'جارٍ إرسال الطلب' : closed ? (s.ordersPaused ? 'الطلب متوقف مؤقتاً' : 'المقهى مغلق الآن') : cta}
           </button>
         </>
       ) : null}
 
+      {join ? (
+        <Sheet label="حساب الطاولة" onClose={() => setJoin(false)}>
+          <JoinPanel table={service.table!} onBrowse={() => setJoin(false)} onJoin={() => { setService({ joined: true }); setJoin(false); void submit(true); }} />
+        </Sheet>
+      ) : null}
       {svcOpen ? <ServiceSheet onClose={() => setSvcOpen(false)} /> : null}
     </div>
   );

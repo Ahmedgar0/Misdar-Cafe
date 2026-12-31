@@ -4,6 +4,7 @@ import schema from '../../supabase/schema.sql?raw';
 import migration from '../../supabase/002_admin_pos.sql?raw';
 import openTabs from '../../supabase/003_open_tabs.sql?raw';
 import customer from '../../supabase/004_customer.sql?raw';
+import menuPhotos from '../../supabase/005_menu.sql?raw';
 import type { Transport } from './api';
 import { OrderError } from './pricing';
 import type { Order, StaffMe } from './types';
@@ -52,6 +53,7 @@ export async function createDemoTransport(): Promise<Transport> {
       const upgraded = await tx.query<{ ok: boolean }>(`select to_regclass('public.tabs') is not null as ok`);
       if (!upgraded.rows[0].ok) await tx.exec(openTabs);
       await tx.exec(customer);
+      await tx.exec(menuPhotos);
       return;
     }
     await tx.exec(BOOT);
@@ -65,6 +67,7 @@ export async function createDemoTransport(): Promise<Transport> {
     await tx.exec(SEED(ACCOUNTS[0].id));
     await tx.exec(openTabs);
     await tx.exec(customer);
+    await tx.exec(menuPhotos);
     await tx.query('select staff_set_pin($1)', ['1234']);
   });
 
@@ -99,7 +102,7 @@ export async function createDemoTransport(): Promise<Transport> {
 
     async rpc<T>(fn: string, args: Record<string, unknown>, asStaff: boolean) {
       const out = await call<T>(fn, args, asStaff ? staffId : null);
-      if (!/^(get_|staff_me|staff_dashboard|staff_report|staff_current|staff_shifts|staff_orders|staff_find|staff_invoices|staff_customers|staff_customer_detail|staff_ingredients|staff_recipes|staff_stock_moves|staff_list|staff_zatca|staff_waiter|staff_tabs|staff_alerts|staff_audit|login_mode|customer_me|my_orders)/.test(fn)) notify();
+      if (!/^(get_|staff_me|staff_dashboard|staff_report|staff_current|staff_shifts|staff_orders|staff_find|staff_invoices|staff_customers|staff_customer_detail|staff_ingredients|staff_recipes|staff_stock_moves|staff_list|staff_zatca|staff_waiter|staff_tabs|staff_alerts|staff_audit|login_mode|customer_me|my_orders|table_state)/.test(fn)) notify();
       return out;
     },
 

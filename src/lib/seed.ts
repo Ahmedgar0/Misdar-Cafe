@@ -7,7 +7,7 @@ const opts = (...labels: string[]) => labels.map((label) => ({ label, price: 0 }
 export function seedMenu(): Menu {
   const sugar = 'g-sugar', milk = 'g-milk', ice = 'g-ice';
   const sudani = 'c-sudani', coffee = 'c-coffee', sweets = 'c-sweets';
-  const base = { description: '', hot: true, cold: false, groupIds: [] as string[], noteTitle: '', allergens: [] as string[], available: true, freeCupEligible: false };
+  const base = { description: '', hot: true, cold: false, groupIds: [] as string[], noteTitle: '', allergens: [] as string[], image: 0, featured: false, available: true, freeCupEligible: false };
   let n = 0;
   const it = (id: string, categoryId: string, name: string, sizes: Size[], extra: Partial<typeof base> = {}) =>
     ({ ...base, ...extra, id, categoryId, name, sizes, sort: n++ });

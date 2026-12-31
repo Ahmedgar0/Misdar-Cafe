@@ -39,6 +39,8 @@ export const api = {
 
   // ─── العميل ───
   getMenu: () => anon<Menu>('get_menu'),
+  itemImage: (id: string) => anon<{ mime: string; data: string } | null>('get_item_image', { p_id: id }),
+  tableState: (table: number) => anon<{ open: boolean }>('table_state', { p_table: table }),
   loginMode: () => anon<'test' | 'sms'>('login_mode'),
   sendCode: async (phone: string) => (await t()).fn<{ ok: true }>('send-code', { phone }),
   login: async (phone: string, code: string) => {
