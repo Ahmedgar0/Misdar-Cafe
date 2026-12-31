@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import { ItemArt } from '../components/ItemArt';
 import { JoinPanel } from '../components/JoinPanel';
 import { ServiceSheet } from '../components/ServiceSheet';
 import { ClosedNotice, Icon, ServiceBar, Sheet, Waves } from '../components/ui';
@@ -125,11 +126,12 @@ export function Cart() {
         </div>
       ) : null}
 
-      <div>
+      <div className={lines.length || usedFree ? 'card lines' : ''}>
         {lines.map(({ l: line, v }) => (
           <div className="line" key={line.key}>
-            <div style={{ minWidth: 0 }}>
-              <div style={{ fontWeight: 600 }}>{v!.title}</div>
+            <ItemArt item={menu.items.find((i) => i.id === line.itemId)!} className="thumb" />
+            <div className="grow">
+              <div style={{ fontWeight: 700 }}>{v!.title}</div>
               {v!.meta ? <div className="small mute">{v!.meta}</div> : null}
               <div className="qty small-qty">
                 <button type="button" aria-label={'إنقاص ' + v!.title} disabled={line.qty <= 1} onClick={() => setQty(line.key, line.qty - 1)}>−</button>
@@ -164,7 +166,7 @@ export function Cart() {
                 const on = free?.itemId === o.itemId && free?.temp === o.temp;
                 return (
                   <button key={o.label} type="button" className="chip" aria-pressed={on}
-                    style={on ? { background: '#F4F3EE', borderColor: '#F4F3EE', color: '#4A5230' } : { background: 'transparent', borderColor: '#A9B39A', color: '#EFEBE1' }}
+                    style={on ? { background: '#F4F3EE', borderColor: '#F4F3EE', color: '#4A5230' } : { background: 'transparent', borderColor: '#A9B39A', color: '#F5EFE4' }}
                     onClick={() => setFree(on ? null : { itemId: o.itemId, temp: o.temp })}>{o.label}</button>
                 );
               })}

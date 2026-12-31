@@ -33,17 +33,17 @@ export function Rewards() {
       </div>
 
       <div className="dark-card">
-        <Waves stroke="#2B2E27" />
+        <Waves />
         <div className="inner" style={{ gap: 18 }}>
           <div className="row">
             <Logo height={50} dark />
             <span className="small soft">بطاقة القهوة</span>
           </div>
-          <StampRow stamps={loyalty?.stamps ?? 0} need={s.stampsForFree} tone="ink" />
+          <StampRow stamps={loyalty?.stamps ?? 0} need={s.stampsForFree} tone="olive" />
           <div style={{ fontWeight: 500 }}>
             {session ? stampMessage(loyalty?.stamps ?? 0, s.stampsForFree) : 'سجّل دخولك لتبدأ بجمع الأختام'}
           </div>
-          <div className="row" style={{ alignItems: 'flex-end', paddingTop: 14, borderTop: '1px solid #3A3D35' }}>
+          <div className="row" style={{ alignItems: 'flex-end', paddingTop: 14, borderTop: "1px solid #6b7550" }}>
             <div>
               <div className="small soft">رصيد النقاط</div>
               <div className="num" style={{ fontSize: 40, fontWeight: 700, lineHeight: 1.1 }}>{loyalty?.points ?? 0}</div>

@@ -9,6 +9,9 @@ import { Icon, Sheet } from './ui';
 /** أوصاف جاهزة لحقل «صف قهوتك»، يضغطها العميل بدل الكتابة */
 const QUICK_NOTES = ['زنجبيل زيادة', 'بدون زنجبيل', 'تحميص غامق', 'سكر على جنب'];
 
+/** «سكر خفيف» داخل مجموعة «السكر» يكفي فيها «خفيف» */
+const short = (label: string, group: string) => label.replace(new RegExp('(^|\\s)' + group.replace(/^ال/, '') + '(?=\\s|$)'), '').trim() || label;
+
 export function ItemSheet({ item, initialTemp, initialSize, onClose }: { item: Item; initialTemp: Temp | null; initialSize?: number; onClose: () => void }) {
   const { menu, addLines } = useApp();
   const both = item.hot && item.cold;
@@ -52,9 +55,9 @@ export function ItemSheet({ item, initialTemp, initialSize, onClose }: { item: I
   };
 
   return (
-    <Sheet label={'تخصيص ' + item.name} onClose={onClose}>
+    <Sheet label={'تخصيص ' + item.name} onClose={onClose} tall>
       <div className="sheet-hero">
-        <ItemArt item={item} className="art hero-art" />
+        <ItemArt item={item} eager />
         <button type="button" className="icon-btn" aria-label="إغلاق" onClick={onClose}><Icon name="close" size={18} /></button>
       </div>
       <div>
@@ -97,22 +100,29 @@ export function ItemSheet({ item, initialTemp, initialSize, onClose }: { item: I
         </div>
       ) : null}
 
-      {groups.map((g) => (
-        <div className="stack" key={g.id}>
-          <span className="label">{g.name}{g.multi ? ' (اختر ما تشاء)' : ''}</span>
-          <div className="wrap">
-            {g.options.map((o, i) => {
-              const on = picked(g.id, g.multi, g.defaultIndex).includes(i);
-              return (
-                <button key={i} type="button" className={'chip' + (on ? ' on' : '')} aria-pressed={on}
-                  onClick={() => toggle(g.id, g.multi, g.defaultIndex, i)}>
-                  {o.label}{o.price ? ' · +' + sar(o.price) : ''}
-                </button>
-              );
-            })}
+      {groups.map((g) => {
+        // أسماء قصيرة بلا سعر تُعرض شريطاً واحداً، وغيرها قائمة
+        const strip = !g.multi && g.options.length <= 4 && g.options.every((o) => !o.price && short(o.label, g.name).length <= 8);
+        const chosen = picked(g.id, g.multi, g.defaultIndex);
+        return (
+          <div className="stack" key={g.id}>
+            <span className="label">{g.name}{g.multi ? ' (اختر ما تشاء)' : ''}</span>
+            {strip ? (
+              <div className="switch" style={{ gridTemplateColumns: `repeat(${g.options.length}, minmax(0, 1fr))` }}>
+                {g.options.map((o, i) => <button key={i} type="button" aria-label={o.label} aria-pressed={chosen.includes(i)} onClick={() => toggle(g.id, g.multi, g.defaultIndex, i)}>{short(o.label, g.name)}</button>)}
+              </div>
+            ) : (
+              <div className="opts">
+                {g.options.map((o, i) => (
+                  <button key={i} type="button" aria-pressed={chosen.includes(i)} onClick={() => toggle(g.id, g.multi, g.defaultIndex, i)}>
+                    <span>{o.label}{o.price ? <span className="mute num"> +{sar(o.price)}</span> : null}</span><span className={'mark' + (g.multi ? ' box' : '')} />
+                  </button>
+                ))}
+              </div>
+            )}
           </div>
-        </div>
-      ))}
+        );
+      })}
 
       {item.noteTitle ? (
         <div className="stack">
@@ -140,8 +150,8 @@ export function ItemSheet({ item, initialTemp, initialSize, onClose }: { item: I
           <span className="num">{qty}</span>
           <button type="button" aria-label="زيادة الكمية" onClick={() => setQty(Math.min(50, qty + 1))}>+</button>
         </div>
-        <button type="button" className="btn btn-ink grow" style={{ minHeight: 52 }} disabled={disabled} onClick={add}>
-          {needTemp ? 'اختر ساخن أو بارد' : 'أضف إلى السلة · ' + sar(unit * qty)}
+        <button type="button" className="btn btn-olive grow sheet-add" disabled={disabled} onClick={add}>
+          {needTemp ? 'اختر ساخن أو بارد' : <><span>أضف إلى السلة</span><span className="num">{sar(unit * qty)}</span></>}
         </button>
       </div>
     </Sheet>

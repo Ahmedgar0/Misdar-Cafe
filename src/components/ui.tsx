@@ -58,7 +58,7 @@ export function Icon({ name, size = 22 }: { name: IconName; size?: number }) {
   );
 }
 
-export function Sheet({ label, onClose, children }: { label: string; onClose: () => void; children: ReactNode }) {
+export function Sheet({ label, onClose, children, tall = false }: { label: string; onClose: () => void; children: ReactNode; tall?: boolean }) {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
     window.addEventListener('keydown', onKey);
@@ -66,7 +66,7 @@ export function Sheet({ label, onClose, children }: { label: string; onClose: ()
   }, [onClose]);
   return (
     <div className="backdrop" onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}>
-      <div className="sheet" role="dialog" aria-modal="true" aria-label={label}>{children}</div>
+      <div className={'sheet' + (tall ? ' tall' : '')} role="dialog" aria-modal="true" aria-label={label}>{children}</div>
     </div>
   );
 }
@@ -84,12 +84,17 @@ export function SheetHead({ title, sub, onClose }: { title: string; sub?: string
 }
 
 /** بطاقة الأختام. tone يحدد ألوانها فوق الزيتي أو الأسود */
-export function StampRow({ stamps, need, tone }: { stamps: number; need: number; tone: 'olive' | 'ink' }) {
-  const fill = '#EFEBE1';
+export function StampRow({ stamps, need, tone = 'olive', bare = false }: { stamps: number; need: number; tone?: 'olive' | 'ink'; bare?: boolean }) {
+  const fill = '#F5EFE4';
   const onInk = tone === 'olive' ? '#4A5230' : '#11120F';
   const offBd = tone === 'olive' ? '#A9B39A' : '#8D9086';
   const offFg = tone === 'olive' ? '#D5D8CC' : '#C9CCC1';
   const ready = stamps >= need;
+  if (bare) return (
+    <span className="beans" role="img" aria-label={stampMessage(stamps, need)}>
+      {Array.from({ length: need }, (_, i) => <span key={i} className={i < stamps ? 'on' : ''}><Icon name="bean" size={28} /></span>)}
+    </span>
+  );
   return (
     <div className="stamps" role="img" aria-label={stampMessage(stamps, need)}>
       {Array.from({ length: need }, (_, i) => {

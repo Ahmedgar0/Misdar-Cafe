@@ -1,7 +1,18 @@
 import { groupApplies } from './pricing';
-import type { CartLine, DayHours, Menu, Order, OrderLine, Pickup, Service, Size, Temp } from './types';
+import type { CartLine, Category, DayHours, Item, Menu, Order, OrderLine, Pickup, Service, Size, Temp } from './types';
 
 export const sar = (n: number): string => (Number.isInteger(n) ? String(n) : n.toFixed(2)) + ' ر.س';
+/** أقل سعر للصنف، مسبوقاً بـ«من» إن تعددت أحجامه */
+export function priceFrom(i: Item): string {
+  const p = i.sizes.filter((z) => z.price != null).map((z) => z.price!);
+  return (p.length > 1 ? 'من ' : '') + sar(Math.min(...p));
+}
+/** الأقسام الظاهرة بأصنافها مرتبة. قسم بلا أصناف لا يظهر للعميل */
+export function menuSections(menu: Menu): (Category & { items: Item[] })[] {
+  return menu.categories.filter((c) => c.visible).sort((a, b) => a.sort - b.sort)
+    .map((c) => ({ ...c, items: menu.items.filter((i) => i.categoryId === c.id).sort((a, b) => a.sort - b.sort) }))
+    .filter((c) => c.items.length > 0);
+}
 export const tempLabel = (t: Temp | null): string => (t === 'hot' ? 'ساخن' : t === 'cold' ? 'بارد' : '');
 
 export const PICKUP_LABEL: Record<Pickup, string> = {

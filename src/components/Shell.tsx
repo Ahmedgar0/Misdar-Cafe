@@ -1,7 +1,7 @@
 import { NavLink, Outlet, useLocation } from 'react-router-dom';
 import { api } from '../lib/api';
 import { useApp } from '../state';
-import { Icon, Loading, Waves } from './ui';
+import { Icon, Loading } from './ui';
 
 export function Shell() {
   const { menu, menuError, reloadMenu, cart, tab, service } = useApp();
@@ -12,7 +12,6 @@ export function Shell() {
   const docked = pathname === '/menu' && count > 0;
   return (
     <div className="shop">
-      {pathname === '/menu' ? null : <Waves stroke="#DCD9CC" className="bg-waves" />}
       {api.mode === 'demo' ? <div className="demo-strip">وضع تجريبي: البيانات محفوظة في هذا المتصفح فقط</div> : null}
       {menuError ? (
         <div className="screen">
