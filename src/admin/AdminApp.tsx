@@ -63,11 +63,11 @@ export function AdminApp() {
     <StaffProvider value={{ me, can, logout }}>
       <div className="adm">
         <div className="adm-top no-print">
-          <span className="wordmark"><Logo height={32} dark /></span>
+          <span className="wordmark"><Logo height={42} dark /></span>
           <button type="button" className="icon-btn" style={{ color: 'var(--off)', borderColor: '#3a3d35' }} aria-label="القائمة" aria-expanded={open} onClick={() => setOpen(!open)}><Icon name="menu" /></button>
         </div>
         <nav className={'adm-side no-print' + (open ? ' open' : '')} aria-label="أقسام لوحة التحكم">
-          <div className="brand"><span className="wordmark"><Logo height={36} dark /></span><span className="small">لوحة التحكم</span></div>
+          <div className="brand"><span className="wordmark"><Logo height={52} dark /></span><span className="small">لوحة التحكم</span></div>
           {sections.map((s) => (
             <NavLink key={s.path} to={'/admin' + (s.path ? '/' + s.path : '')} end={!s.path}>
               <Icon name={s.icon} size={20} />{s.label}
@@ -117,7 +117,7 @@ function StaffLogin({ onDone }: { onDone: (m: StaffMe) => void }) {
 
   return (
     <form className="admin login-box" onSubmit={submit}>
-      <span className="wordmark"><Logo height={52} /></span>
+      <span className="wordmark"><Logo height={72} /></span>
       <h1 className="title">دخول الموظفين</h1>
       {accounts.length ? (
         <div className="panel sage">

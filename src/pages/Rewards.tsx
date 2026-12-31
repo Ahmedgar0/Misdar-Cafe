@@ -36,7 +36,7 @@ export function Rewards() {
         <Waves stroke="#2B2E27" />
         <div className="inner" style={{ gap: 18 }}>
           <div className="row">
-            <Logo height={34} dark />
+            <Logo height={50} dark />
             <span className="small soft">بطاقة القهوة</span>
           </div>
           <StampRow stamps={loyalty?.stamps ?? 0} need={s.stampsForFree} tone="ink" />

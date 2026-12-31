@@ -180,7 +180,7 @@ function TableCodes({ count: tables }: { count: number }) {
         <div className="qr" key={q.n}>
           <img src={q.src} alt={'رمز QR لطاولة ' + q.n} />
           <b>طاولة {q.n}</b>
-          <span style={{ color: 'var(--olive)' }}><Logo height={26} /></span>
+          <span style={{ color: 'var(--olive)' }}><Logo height={44} /></span>
         </div>
       ))}
     </div>

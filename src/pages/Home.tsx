@@ -44,7 +44,7 @@ export function Home() {
   return (
     <div className="screen">
       <div className="row">
-        <span style={{ color: 'var(--olive)', display: 'flex' }}><Logo height={54} /></span>
+        <span style={{ color: 'var(--olive)', display: 'flex' }}><Logo height={66} /></span>
         {session && loyalty ? (
           <Link to="/rewards" className="btn btn-plain" style={{ background: 'var(--surf)', minHeight: 44 }}><span className="num">{loyalty.points}</span> نقطة</Link>
         ) : (

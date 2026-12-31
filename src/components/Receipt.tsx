@@ -44,7 +44,7 @@ export function Receipt({ inv, size, qr }: { inv: Invoice; size: '80mm' | 'a4'; 
   return (
     <div className={'receipt ' + (size === '80mm' ? 'r80' : 'a4')} dir="rtl">
       <div className="c">
-        <div className="store">{/249/.test(s.storeName) ? <Logo height={size === '80mm' ? 44 : 60} mono={size === '80mm'} /> : s.storeName || s.name}</div>
+        <div className="store">{/249/.test(s.storeName) ? <Logo height={size === '80mm' ? 60 : 72} mono={size === '80mm'} /> : s.storeName || s.name}</div>
         {s.name && s.name !== s.storeName ? <div>{s.name}</div> : null}
         {addr ? <div className="muted">{addr}</div> : null}
         {s.phone ? <div className="muted" dir="ltr">{s.phone}</div> : null}
@@ -110,7 +110,7 @@ export function printCheck(tab: Tab) {
 function Check({ tab }: { tab: Tab }) {
   return (
     <div className="receipt r80" dir="rtl">
-      <div className="c"><Logo height={40} mono /></div>
+      <div className="c"><Logo height={60} mono /></div>
       <div className="ttl">كشف حساب — ليس فاتورة</div>
       <div className="kv"><span>الحساب</span><b>{tab.name}</b></div>
       <div className="kv"><span>فُتح</span><span dir="ltr">{dt(tab.openedAt)}</span></div>
