@@ -135,7 +135,7 @@ function LoginPanel() {
   const change = (test: boolean) => void act.run(async () => {
     if (!test) {
       const r = await api.staff.fn<{ configured: boolean }>('send-code', { check: true });
-      if (!r.configured) { act.setError(''); throw new Error('CONFIG'); }
+      if (!r.configured) { act.setError(''); throw new Error('SMS_SETUP'); }
     }
     await rpc('staff_set_login_mode', { p_test: test });
     setMode(test ? 'test' : 'sms');

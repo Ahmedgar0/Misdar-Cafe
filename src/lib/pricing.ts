@@ -47,6 +47,7 @@ export const ERROR_TEXT: Record<string, string> = {
   OTP: 'رمز التفعيل 6 أرقام من بوابة فاتورة.',
   BUSY: 'عملية توقيع أخرى جارية. حاول بعد ثوانٍ.',
   CONFIG: 'متغيرات الخادم ناقصة في إعدادات الاستضافة.',
+  SMS_SETUP: 'خدمة الرسائل لم تُضف بعد. أضف TAQNYAT_TOKEN و TAQNYAT_SENDER في Cloudflare ثم أعد المحاولة.',
   SERVICE: 'اختر طريقة الطلب.',
   TAB_CLOSED: 'هذا الحساب أُغلق.',
   TAB_NAME: 'اختر الطاولة أو اكتب اسم العميل.',
