@@ -3,7 +3,8 @@
 // الفاتورة تُكتب نصاً بصيغة قانونية جاهزة (C14N): لا وسوم ذاتية الإغلاق في الجزء المجزّأ، والسمات بترتيبها القانوني،
 // وكل النطاقات معرّفة على العنصر الجذر. لذلك تجزئة الفاتورة = تجزئة النص نفسه بعد حذف العناصر الثلاثة التي
 // تستثنيها الهيئة (UBLExtensions و cac:Signature ومرجع QR) مع إبقاء المسافات حولها، تماماً كما تفعل تحويلات XPath.
-import { X509Certificate, createHash, createSign, createVerify } from 'node:crypto';
+import { X509Certificate, createHash } from 'node:crypto';
+import { sign, verify } from './ec';
 import { children, read } from './der';
 
 export type DocType = 'invoice' | 'credit_note' | 'debit_note';
@@ -219,14 +220,16 @@ export function certInfo(cert: string): CertInfo {
   const pem = `-----BEGIN CERTIFICATE-----\n${body.replace(/.{64}/g, '$&\n').replace(/\n$/, '')}\n-----END CERTIFICATE-----`;
   const x = new X509Certificate(pem);
   const der = Buffer.from(body, 'base64');
-  const sigBits = children(read(der))[2];
+  const [tbs, , sigBits] = children(read(der));
+  const fields = children(tbs);
+  const spki = fields[fields[0].tag === 0xa0 ? 6 : 5];
   return {
     body,
     // الهيئة تجزّئ نص الشهادة بترميز base64، ثم ترمّز الناتج الست عشري بـ base64
     hash: Buffer.from(createHash('sha256').update(body).digest('hex')).toString('base64'),
     issuer: x.issuer.split('\n').reverse().join(', '),
     serial: BigInt('0x' + x.serialNumber).toString(10),
-    publicKey: x.publicKey.export({ type: 'spki', format: 'der' }) as Buffer,
+    publicKey: tbs.body.subarray(spki.start, spki.start + spki.header + spki.length),
     signature: sigBits.body.subarray(1),
   };
 }
@@ -361,9 +364,7 @@ export function signInvoice(inv: ZatcaInvoice, certificate: string, privateKeyPe
   const hash = invoiceHash(template);
   const c = certInfo(certificate);
 
-  const signer = createSign('sha256');
-  signer.update(Buffer.from(hash, 'base64'));
-  const signature = signer.sign(privateKeyPem).toString('base64');
+  const signature = sign(Buffer.from(hash, 'base64'), privateKeyPem).toString('base64');
 
   const ts = signingTime.toISOString().slice(0, 19) + 'Z';
   const propsHash = signedPropertiesHash(ts, c);
@@ -401,10 +402,7 @@ export function signInvoice(inv: ZatcaInvoice, certificate: string, privateKeyPe
 
 /** يتحقق محلياً من توقيع الفاتورة بالمفتاح العام للشهادة */
 export function verifySignature(hash: string, signature: string, certificate: string): boolean {
-  const v = createVerify('sha256');
-  v.update(Buffer.from(hash, 'base64'));
-  const pem = `-----BEGIN CERTIFICATE-----\n${certBody(certificate)}\n-----END CERTIFICATE-----`;
-  return v.verify(new X509Certificate(pem).publicKey, Buffer.from(signature, 'base64'));
+  return verify(Buffer.from(hash, 'base64'), Buffer.from(signature, 'base64'), certInfo(certificate).publicKey);
 }
 
 /** قيمة PIH الأولى: تجزئة SHA-256 للرقم 0 بترميز base64 للنص الست عشري */

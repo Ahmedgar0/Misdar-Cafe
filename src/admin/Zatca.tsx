@@ -38,7 +38,7 @@ export function Zatca() {
 
   return (
     <Page title="الربط مع هيئة الزكاة والضريبة والجمارك" actions={live ? <button type="button" className="btn btn-ink" disabled={act.busy} onClick={sync}>مزامنة الآن</button> : null}>
-      {mode === 'demo' ? <div className="notice">هذه نسخة العرض: الربط الفعلي يعمل بعد النشر على Netlify وربط Supabase. يمكنك استعراض الصفحة فقط.</div> : null}
+      {mode === 'demo' ? <div className="notice">هذه نسخة العرض: الربط الفعلي يعمل بعد النشر على Cloudflare وربط Supabase. يمكنك استعراض الصفحة فقط.</div> : null}
       {!vatOn ? (
         <div className="notice">المنشأة غير مسجّلة في ضريبة القيمة المضافة حالياً، لذا تصدر الفواتير دون ضريبة ولا تُرسل للهيئة. عند التسجيل: فعّل الضريبة وأدخل الرقم الضريبي من <Link to="/admin/settings">الإعدادات</Link>، ثم اربط الجهاز هنا.</div>
       ) : null}

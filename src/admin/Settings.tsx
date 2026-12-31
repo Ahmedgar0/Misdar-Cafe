@@ -144,7 +144,7 @@ function LoginPanel() {
     <div className={'panel' + (mode === 'test' ? ' warn' : '')}>
       <h2>دخول العملاء</h2>
       <p className="small">{mode === 'test'
-        ? 'وضع الاختبار: الرمز 1234 يفتح حساب أي رقم. حوّله إلى SMS قبل الافتتاح، بعد إضافة TAQNYAT_TOKEN و TAQNYAT_SENDER في Netlify.'
+        ? 'وضع الاختبار: الرمز 1234 يفتح حساب أي رقم. حوّله إلى SMS قبل الافتتاح، بعد إضافة TAQNYAT_TOKEN و TAQNYAT_SENDER في Cloudflare.'
         : 'يصل العميل رمز برسالة SMS عند كل تسجيل دخول.'}</p>
       <ErrorBox text={act.error} />
       <button type="button" className="btn btn-line" style={{ alignSelf: 'flex-start' }} disabled={act.busy || !mode} onClick={() => change(mode === 'sms')}>{mode === 'test' ? 'التحويل إلى رسائل SMS' : 'العودة لوضع الاختبار'}</button>

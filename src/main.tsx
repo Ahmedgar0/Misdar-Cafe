@@ -16,6 +16,9 @@ import { TableEntry } from './pages/TableEntry';
 import { AppProvider } from './state';
 import './styles.css';
 
+// عنوان واحد للموقع، حتى لا تنقسم الجلسة والسلة بين www وبدونها
+if (window.location.hostname.startsWith('www.')) window.location.replace(window.location.href.replace('://www.', '://'));
+
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <BrowserRouter>

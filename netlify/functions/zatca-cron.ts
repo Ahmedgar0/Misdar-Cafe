@@ -3,11 +3,15 @@ import type { Config } from '@netlify/functions';
 import { serviceClient } from '../lib/server';
 import { reportSigned, signPending } from '../zatca/service';
 
-export default async () => {
+export async function syncInvoices(): Promise<void> {
   const sb = serviceClient();
   const signed = await signPending(sb);
   const reported = await reportSigned(sb, 200);
   console.log('zatca-cron', JSON.stringify({ ...signed, ...reported }));
+}
+
+export default async () => {
+  await syncInvoices();
   return new Response('ok');
 };
 

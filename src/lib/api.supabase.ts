@@ -41,7 +41,7 @@ export function createSupabaseTransport(url: string, anonKey: string): Transport
 
     async fn<T>(name: string, body: object) {
       const { data } = await sb.auth.getSession();
-      const res = await fetch('/.netlify/functions/' + name, {
+      const res = await fetch('/api/' + name, {
         method: 'POST',
         headers: { 'content-type': 'application/json', authorization: 'Bearer ' + (data.session?.access_token ?? '') },
         body: JSON.stringify(body),
@@ -52,7 +52,7 @@ export function createSupabaseTransport(url: string, anonKey: string): Transport
     },
 
     async confirmPayment(token, orderId, paymentId) {
-      const res = await fetch('/.netlify/functions/confirm-payment', {
+      const res = await fetch('/api/confirm-payment', {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
         body: JSON.stringify({ token, orderId, paymentId }),

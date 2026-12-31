@@ -1,0 +1,19 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "bunn249",
+  "main": "worker/index.ts",
+  "compatibility_date": "2026-08-01",
+  "compatibility_flags": ["nodejs_compat"],
+  // الموقع تطبيق صفحة واحدة: كل المسارات تعود إلى index.html عدا /api
+  "assets": {
+    "directory": "./dist",
+    "binding": "ASSETS",
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/api/*"]
+  },
+  "triggers": { "crons": ["*/10 * * * *"] },
+  "vars": { "SUPABASE_URL": "https://dbohapyowhxijuzyqmgv.supabase.co" },
+  "keep_vars": true,
+  "observability": { "enabled": true }
+  // أسرار تُضاف من لوحة Cloudflare فقط: SUPABASE_SERVICE_ROLE_KEY، ولاحقاً MOYASAR_SECRET_KEY و TAQNYAT_TOKEN و TAQNYAT_SENDER
+}

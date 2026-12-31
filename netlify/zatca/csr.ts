@@ -1,6 +1,8 @@
 // توليد المفتاح وطلب توقيع الشهادة (CSR) حسب مواصفات الهيئة، دون الاعتماد على openssl في الخادم.
-import { createPublicKey, createSign, generateKeyPairSync } from 'node:crypto';
 import { bitString, ctx, int, octet, oid, printable, seq, set, utf8 } from './der';
+import { publicSpki, sign } from './ec';
+
+export { generateKey } from './ec';
 
 export type ZatcaEnv = 'sandbox' | 'simulation' | 'production';
 
@@ -22,16 +24,11 @@ export interface CsrInput {
   invoiceTypes?: string;    // 0100 = مبسطة فقط
 }
 
-export function generateKey(): string {
-  const { privateKey } = generateKeyPairSync('ec', { namedCurve: 'secp256k1' });
-  return privateKey.export({ type: 'sec1', format: 'pem' }).toString();
-}
-
 const attr = (o: string, value: Buffer) => set(seq(oid(o), value));
 
 export function buildCsr(privateKeyPem: string, c: CsrInput): string {
   if (!/^3\d{13}3$/.test(c.vatNumber)) throw new Error('VAT_NUMBER');
-  const spki = createPublicKey(privateKeyPem).export({ type: 'spki', format: 'der' });
+  const spki = publicSpki(privateKeyPem);
 
   const subject = seq(
     attr('2.5.4.6', printable('SA')),
@@ -53,12 +50,10 @@ export function buildCsr(privateKeyPem: string, c: CsrInput): string {
   const info = seq(
     int(0),
     subject,
-    Buffer.from(spki),
+    spki,
     ctx(0, seq(oid('1.2.840.113549.1.9.14'), set(extensions))),
   );
-  const signer = createSign('sha256');
-  signer.update(info);
-  const signature = signer.sign(privateKeyPem);
+  const signature = sign(info, privateKeyPem);
   const der = seq(info, seq(oid('1.2.840.10045.4.3.2')), bitString(signature));
   const b64 = der.toString('base64').replace(/.{64}/g, '$&\n').replace(/\n$/, '');
   return `-----BEGIN CERTIFICATE REQUEST-----\n${b64}\n-----END CERTIFICATE REQUEST-----\n`;
