@@ -67,7 +67,7 @@ export function AdminApp() {
           <button type="button" className="icon-btn" style={{ color: 'var(--off)', borderColor: '#3a3d35' }} aria-label="القائمة" aria-expanded={open} onClick={() => setOpen(!open)}><Icon name="menu" /></button>
         </div>
         <nav className={'adm-side no-print' + (open ? ' open' : '')} aria-label="أقسام لوحة التحكم">
-          <div className="brand"><span className="wordmark"><Logo height={52} dark /></span><span className="small">لوحة التحكم</span></div>
+          <div className="brand" style={{ flexDirection: 'column', alignItems: 'flex-start', gap: 6 }}><span className="wordmark"><Logo height={52} dark /></span><span className="small">لوحة التحكم</span></div>
           {sections.map((s) => (
             <NavLink key={s.path} to={'/admin' + (s.path ? '/' + s.path : '')} end={!s.path}>
               <Icon name={s.icon} size={20} />{s.label}
