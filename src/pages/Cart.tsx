@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { ServiceSheet } from '../components/ServiceSheet';
-import { Icon, ServiceBar, Waves } from '../components/ui';
+import { ClosedNotice, Icon, ServiceBar, Waves } from '../components/ui';
 import { api } from '../lib/api';
 import { describeCartLine, sar } from '../lib/format';
 import { computeTotals, errorText, freeCupReady, needsArrival } from '../lib/pricing';
@@ -13,7 +13,7 @@ import { PK } from './Pay';
 const ONLINE = !!PK || api.mode === 'demo';
 
 export function Cart() {
-  const { menu, cart, removeLine, clearCart, service, session, loyalty, refreshMe, setLastOrderId, tab, setTab } = useApp();
+  const { menu, cart, removeLine, setQty, clearCart, dropped, clearDropped, reloadMenu, service, session, loyalty, refreshMe, setLastOrderId, tab, setTab } = useApp();
   const nav = useNavigate();
   const [svcOpen, setSvcOpen] = useState(false);
   const [usePoints, setUsePoints] = useState(false);
@@ -22,12 +22,8 @@ export function Cart() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
 
-  // أصناف حُذفت من القائمة أو نفدت تُزال من السلة
   const views = menu ? cart.map((l) => ({ l, v: describeCartLine(menu, l) })) : [];
-  const stale = views.filter((x) => !x.v).map((x) => x.l.key).join(',');
-  useEffect(() => {
-    if (stale) stale.split(',').forEach(removeLine);
-  }, [stale, removeLine]);
+  useEffect(() => { void reloadMenu(); }, [reloadMenu]);
 
   if (!menu) return null;
   const s = menu.settings;
@@ -43,7 +39,9 @@ export function Cart() {
   const usedFree = ready && !!free;
   const empty = lines.length === 0 && !usedFree;
   const svcReady = !(service.type === 'dinein' && service.table == null && !service.later);
-  const waits = needsArrival(service, pay);
+  const waits = needsArrival(service);
+  // الحساب المفتوح يكمل طلبه ولو أغلق المقهى باب الطلبات الجديدة
+  const closed = !s.openNow && !(atTable && tab?.table === service.table);
 
   type FreeOption = FreeCup & { label: string };
   const freeOptions = menu.items.filter((i) => i.freeCupEligible && i.available).flatMap<FreeOption>((i) =>
@@ -54,7 +52,7 @@ export function Cart() {
   let hint: string;
   if (atTable) hint = s.payFirst ? 'الدفع أولاً الليلة: ادفع عند الكاشير ليبدأ التحضير.' : 'اطلب الآن وادفع لاحقاً. كل ما تطلبه يُضاف إلى حساب طاولتك، وتُستخدم المكافآت عند المحاسبة.';
   else if (!session) hint = 'سجّل دخولك لتكسب الأختام والنقاط من هذا الطلب.';
-  else if (usedFree) hint = 'هذا طلبك الرابع. تبدأ بعده بطاقة جديدة.';
+  else if (usedFree) hint = 'كوبك المجاني ضمن هذا الطلب. تبدأ بعده بطاقة جديدة.';
   else if (ready) hint = 'كوبك المجاني جاهز. اختره من القائمة أعلاه.';
   else if (t.qualifies) hint = 'هذا الطلب يضيف ختماً إلى بطاقتك بعد الدفع.';
   else hint = 'أضف ' + sar(s.stampMin - t.total) + ' ليُحتسب الطلب ختماً. الحد الأدنى ' + sar(s.stampMin) + '.';
@@ -69,7 +67,8 @@ export function Cart() {
         setTab({ token: g.token, table: g.table });
         nav('/tab/' + g.token, { replace: true });
       } catch (e) {
-        setError(errorText(e));
+        await reloadMenu();
+        setError(String(e).includes('ITEM_UNAVAILABLE') ? '' : errorText(e));
         setBusy(false);
       }
       return;
@@ -87,7 +86,8 @@ export function Cart() {
       await refreshMe();
       nav(order.status === 'awaiting_payment' ? '/pay/' + order.id : '/order/' + order.id, { replace: true });
     } catch (e) {
-      setError(errorText(e));
+      await reloadMenu();
+      setError(String(e).includes('ITEM_UNAVAILABLE') ? '' : errorText(e));
       setBusy(false);
     }
   };
@@ -106,6 +106,14 @@ export function Cart() {
       <ServiceBar onOpen={() => setSvcOpen(true)} />
       {tab && atTable && tab.table === service.table ? <Link to={'/tab/' + tab.token} className="btn-text" style={{ alignSelf: 'flex-start' }}>ما طلبته حتى الآن</Link> : null}
 
+      <ClosedNotice />
+      {dropped.length > 0 ? (
+        <div className="error row" role="alert">
+          <span>نفد وحذفناه من سلتك: <b>{dropped.join('، ')}</b></span>
+          <button type="button" className="btn-text" style={{ color: 'inherit', flexShrink: 0 }} onClick={clearDropped}>حسناً</button>
+        </div>
+      ) : null}
+
       {empty && !ready ? (
         <div className="dashed">
           <span>سلتك فارغة</span>
@@ -117,8 +125,13 @@ export function Cart() {
         {lines.map(({ l: line, v }) => (
           <div className="line" key={line.key}>
             <div style={{ minWidth: 0 }}>
-              <div style={{ fontWeight: 600 }}>{v!.title}{line.qty > 1 ? ' × ' + line.qty : ''}</div>
+              <div style={{ fontWeight: 600 }}>{v!.title}</div>
               {v!.meta ? <div className="small mute">{v!.meta}</div> : null}
+              <div className="qty small-qty">
+                <button type="button" aria-label={'إنقاص ' + v!.title} disabled={line.qty <= 1} onClick={() => setQty(line.key, line.qty - 1)}>−</button>
+                <span className="num">{line.qty}</span>
+                <button type="button" aria-label={'زيادة ' + v!.title} onClick={() => setQty(line.key, line.qty + 1)}>+</button>
+              </div>
             </div>
             <div className="row" style={{ gap: 6, flexShrink: 0 }}>
               <span className="num" style={{ fontSize: 13 }}>{sar(v!.unit * line.qty)}</span>
@@ -141,7 +154,7 @@ export function Cart() {
         <div className="hero" style={{ borderRadius: 22, padding: 18 }}>
           <Waves />
           <div className="inner" style={{ gap: 12 }}>
-            <div><div style={{ fontSize: 16, fontWeight: 600 }}>هذا طلبك الرابع</div><div className="small soft">اختر كوبك المجاني</div></div>
+            <div><div style={{ fontSize: 16, fontWeight: 600 }}>اكتملت أختامك</div><div className="small soft">اختر كوبك المجاني</div></div>
             <div className="wrap">
               {freeOptions.map((o) => {
                 const on = free?.itemId === o.itemId && free?.temp === o.temp;
@@ -180,15 +193,15 @@ export function Cart() {
                 <button type="button" className={'chip block' + (pay === 'cashier' ? ' on' : '')} aria-pressed={pay === 'cashier'} onClick={() => setPay('cashier')}>عند الكاشير</button>
                 {ONLINE ? <button type="button" className={'chip block' + (pay === 'online' ? ' on' : '')} aria-pressed={pay === 'online'} onClick={() => setPay('online')}>دفع إلكتروني</button> : null}
               </div>
-              {waits && service.type === 'takeaway' && pay === 'cashier' ? (
-                <span className="small" style={{ color: 'var(--sage-ink)' }}>الدفع عند الكاشير لطلب من خارج المقهى: يبدأ التحضير عند تأكيد وصولك.</span>
+              {service.type === 'takeaway' && pay === 'cashier' ? (
+                <span className="small" style={{ color: 'var(--sage-ink)' }}>{waits ? 'يبدأ التحضير حين تضغط «وصلت» عند دخولك.' : s.approveTakeaway ? 'يؤكد الكاشير طلبك خلال لحظات فيبدأ التحضير، وتدفع عند الاستلام.' : 'يبدأ التحضير فوراً، وتدفع عند الاستلام.'}</span>
               ) : null}
             </div>
           ) : null}
 
           {error ? <div className="error" role="alert">{error}</div> : null}
-          <button type="button" className="btn btn-ink btn-block" disabled={busy || (!svcReady && (atTable || !!session))} onClick={submit}>
-            {busy ? 'جارٍ إرسال الطلب' : cta}
+          <button type="button" className="btn btn-ink btn-block" disabled={busy || closed || (!svcReady && (atTable || !!session))} onClick={submit}>
+            {busy ? 'جارٍ إرسال الطلب' : closed ? (s.ordersPaused ? 'الطلب متوقف مؤقتاً' : 'المقهى مغلق الآن') : cta}
           </button>
         </>
       ) : null}

@@ -55,13 +55,14 @@ describe('الأختام والنقاط', () => {
 
 describe('حالات الطلب', () => {
   it('رمز الطاولة: تحضير فوري', () => {
-    expect(needsArrival(table4, 'cashier')).toBe(false);
+    expect(needsArrival(table4)).toBe(false);
     expect(initialStatus(table4, 'cashier', 9)).toBe('new');
     expect(initialStatus(table4, 'online', 9)).toBe('awaiting_payment');
     expect(statusAfterOnlinePayment(table4)).toBe('new');
   });
   it('من الخارج: الدفع عند الكاشير أو «عند وصولي» ينتظر الوصول', () => {
-    expect(initialStatus(remote, 'cashier', 9)).toBe('waiting_arrival');
+    expect(initialStatus(remote, 'cashier', 9)).toBe('held');
+    expect(initialStatus({ ...remote, pickup: 'arrive' }, 'cashier', 9)).toBe('waiting_arrival');
     expect(statusAfterOnlinePayment(remote)).toBe('new');
     expect(statusAfterOnlinePayment({ ...remote, pickup: 'arrive' })).toBe('waiting_arrival');
   });

@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import { Footer } from '../components/Footer';
 import { ItemSheet } from '../components/ItemSheet';
 import { Logo } from '../components/Logo';
 import { ServiceSheet } from '../components/ServiceSheet';
-import { Icon, ServiceBar, StampRow, WaiterButton, Waves } from '../components/ui';
+import { ActiveOrders, ClosedNotice, Icon, ServiceBar, StampRow, WaiterButton, Waves } from '../components/ui';
 import { api } from '../lib/api';
 import { describeOrderLine, sar, stampMessage } from '../lib/format';
 import type { Item, Order } from '../lib/types';
@@ -14,13 +15,16 @@ export function Home() {
   const nav = useNavigate();
   const [svcOpen, setSvcOpen] = useState(false);
   const [open, setOpen] = useState<Item | null>(null);
-  const [last, setLast] = useState<Order | null>(null);
+  const [orders, setOrders] = useState<Order[]>([]);
+  const last = orders.find((x) => x.lines.length > 0 && x.status !== 'cancelled') ?? null;
 
   useEffect(() => {
-    if (!session) { setLast(null); return; }
+    if (!session) { setOrders([]); return; }
     let alive = true;
-    api.myOrders(session.token).then((o) => { if (alive) setLast(o.find((x) => x.lines.length > 0) ?? null); }).catch(() => {});
-    return () => { alive = false; };
+    const load = () => api.myOrders(session.token).then((o) => { if (alive) setOrders(o); }).catch(() => {});
+    void load();
+    const h = window.setInterval(() => void load(), 15000);
+    return () => { alive = false; window.clearInterval(h); };
   }, [session]);
 
   if (!menu) return null;
@@ -52,6 +56,8 @@ export function Home() {
         )}
       </div>
 
+      <ClosedNotice />
+      <ActiveOrders orders={orders} />
       <ServiceBar onOpen={() => setSvcOpen(true)} />
       {service.type === 'dinein' ? <WaiterButton table={service.table} /> : null}
       {tab ? (
@@ -111,6 +117,8 @@ export function Home() {
           </button>
         ))}
       </div>
+
+      <Footer />
 
       {svcOpen ? <ServiceSheet onClose={() => setSvcOpen(false)} /> : null}
       {open ? <ItemSheet item={open} initialTemp={null} onClose={() => setOpen(null)} /> : null}

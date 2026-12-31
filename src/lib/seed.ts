@@ -7,7 +7,7 @@ const opts = (...labels: string[]) => labels.map((label) => ({ label, price: 0 }
 export function seedMenu(): Menu {
   const sugar = 'g-sugar', milk = 'g-milk', ice = 'g-ice';
   const sudani = 'c-sudani', coffee = 'c-coffee', sweets = 'c-sweets';
-  const base = { description: '', hot: true, cold: false, groupIds: [] as string[], noteTitle: '', available: true, freeCupEligible: false };
+  const base = { description: '', hot: true, cold: false, groupIds: [] as string[], noteTitle: '', allergens: [] as string[], available: true, freeCupEligible: false };
   let n = 0;
   const it = (id: string, categoryId: string, name: string, sizes: Size[], extra: Partial<typeof base> = {}) =>
     ({ ...base, ...extra, id, categoryId, name, sizes, sort: n++ });
@@ -15,7 +15,7 @@ export function seedMenu(): Menu {
   return {
     settings: {
       stampMin: 6, stampsForFree: 3, pointsPerRiyal: 1, pointsPerRiyalDiscount: 20, deliveryEnabled: false,
-      storeName: 'بن 249', legalName: '', crNumber: '', vatNumber: '', vatEnabled: false, tableCount: 12, payFirst: false, approveFirst: true, vatRate: 15,
+      storeName: 'بن 249', legalName: '', crNumber: '', vatNumber: '', vatEnabled: false, tableCount: 12, payFirst: false, approveFirst: true, approveTakeaway: true, ordersPaused: false, hours: { enabled: false, days: [] }, openNow: true, whatsapp: '', mapUrl: '', email: '', vatRate: 15,
       address: { street: '', building: '', district: '', city: 'الرياض', postal: '' }, phone: '', receiptFooter: '', invoicePrefix: 'INV-',
     },
     categories: [

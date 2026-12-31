@@ -131,7 +131,7 @@ function HBars({ rows }: { rows: { label: string; value: number; note: string }[
 interface Entry { id: number; at: string; action: string; amount: number; detail: string; by: string | null; approvedBy: string | null; tab: string | null }
 const ACTION: Record<string, [string, string]> = {
   void: ['إلغاء بعد التحضير', 'bad'], cancel: ['إلغاء قبل التحضير', 'line'], discount: ['خصم', 'warn'], refund: ['استرجاع', 'bad'],
-  uncollected: ['لم يُحصَّل', 'bad'], move: ['نقل حساب', 'line'], reject: ['رفض طلب', 'line'], handover: ['تسليم حسابات', 'warn'],
+  uncollected: ['لم يُحصَّل', 'bad'], move: ['نقل حساب', 'line'], reject: ['رفض طلب', 'line'], accept: ['قبول سفري', 'line'], guest_cancel: ['ألغاه العميل', 'line'], handover: ['تسليم حسابات', 'warn'],
 };
 
 /** سجل العمليات: من ألغى ومن خصم ومن وافق */

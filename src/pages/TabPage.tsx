@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { Loading, WaiterButton, Waves } from '../components/ui';
+import { CancelButton, Loading, WaiterButton, Waves } from '../components/ui';
 import { api } from '../lib/api';
 import { describeOrderLine, sar } from '../lib/format';
 import { errorText } from '../lib/pricing';
@@ -18,6 +18,7 @@ function headline(t: GuestTab): [string, string] {
       : ['استلمنا طلبك', 'يؤكده الكاشير خلال لحظات. طلباتك التالية تصل مباشرة.'];
     case 'open': return t.billRequested ? ['حسابك في الطريق', 'أبلغنا الكاشير أنك تريد الحساب.'] : ['حسابك مفتوح', 'اطلب ما تشاء، وادفع مرة واحدة قبل مغادرتك.'];
     case 'paid': return ['تم الدفع', 'شكراً لزيارتك. نراك قريباً.'];
+    case 'cancelled': return t.closeReason ? ['لم يُقبل الطلب', 'السبب: ' + t.closeReason + '.'] : ['أُلغي الطلب', 'لم يُسجَّل عليك شيء. اطلب من جديد متى شئت، أو نادِ الكاشير.'];
     default: return ['أُغلق الحساب', 'للاستفسار اسأل الكاشير.'];
   }
 }
@@ -25,7 +26,7 @@ function headline(t: GuestTab): [string, string] {
 /** حساب الطاولة على جوال العميل: طلباته وحالتها، والمجموع، وطلب الحساب */
 export function TabPage() {
   const { token = '' } = useParams();
-  const { session, setTab, tab, menu, refreshMe } = useApp();
+  const { session, setTab, tab, menu, refreshMe, service, leaveTable } = useApp();
   const [t, setT] = useState<GuestTab | null>(null);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
@@ -39,8 +40,12 @@ export function TabPage() {
     return () => window.clearInterval(h);
   }, [load, live]);
   useEffect(() => {
-    if (t && !live && tab?.token === token) { setTab(null); void refreshMe(); }
-  }, [t, live, tab, token, setTab, refreshMe]);
+    if (!t || live || tab?.token !== token) return;
+    setTab(null);
+    void refreshMe();
+    // بعد الدفع ينفك الجوال عن الطاولة، فلا يصل إليها طلب ممن غادر
+    if (t.status !== 'cancelled' && service.table === t.table) leaveTable();
+  }, [t, live, tab, token, setTab, refreshMe, service.table, leaveTable]);
   // من سجّل دخوله يُربط الحساب به ليكسب ختم هذه الزيارة
   useEffect(() => {
     if (t && live && !t.linked && session) void api.linkTab(token, session.token).then(setT).catch(() => {});
@@ -57,6 +62,12 @@ export function TabPage() {
     setBusy(false);
   };
 
+  const cancel = async (id: string) => {
+    setBusy(true);
+    try { setT(await api.cancelRound(token, id)); setError(''); } catch (e) { setError(errorText(e)); void load(); }
+    setBusy(false);
+  };
+
   return (
     <div className="screen" style={{ paddingTop: 32, gap: 18 }}>
       <div className="hero" style={{ padding: '26px 22px' }}>
@@ -69,6 +80,8 @@ export function TabPage() {
       </div>
 
       {error ? <div className="error" role="alert">{error}</div> : null}
+      {t.status === 'paid' ? <Link to="/" className="btn btn-ink btn-block">الرئيسية</Link> : null}
+      {t.status === 'cancelled' ? <Link to="/menu" className="btn btn-ink btn-block">اطلب من جديد</Link> : null}
       {live ? <Link to="/menu" className="btn btn-ink btn-block">اطلب المزيد</Link> : null}
 
       <div className="card stack">
@@ -84,6 +97,7 @@ export function TabPage() {
                 </div>
               );
             })}
+            {live && (r.status === 'held' || r.status === 'new') ? <CancelButton label="إلغاء هذا الطلب" busy={busy} onConfirm={() => cancel(r.id)} /> : null}
           </div>
         ))}
         <div className="summary"><div className="row total"><span>{t.status === 'paid' ? 'المدفوع' : 'المجموع حتى الآن'}</span><span className="num">{sar(t.total)}</span></div></div>

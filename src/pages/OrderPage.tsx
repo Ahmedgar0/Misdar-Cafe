@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { Loading, WaiterButton, Waves } from '../components/ui';
+import { CancelButton, Loading, WaiterButton, Waves } from '../components/ui';
 import { api } from '../lib/api';
-import { PICKUP_LABEL, describeOrderLine, sar, tempLabel } from '../lib/format';
+import { describeOrderLine, pickupAt, sar, tempLabel } from '../lib/format';
 import { errorText } from '../lib/pricing';
 import type { Order } from '../lib/types';
 import { useApp } from '../state';
@@ -15,13 +15,15 @@ function headline(o: Order): { title: string; text: string } {
       return o.serviceType === 'dinein'
         ? { title: 'نبدأ التحضير عند وصولك', text: 'عند دخولك امسح رمز QR على طاولتك، أو أدخل رقمها هنا.' }
         : { title: 'نبدأ التحضير عند وصولك', text: 'اضغط «وصلت» عند دخولك المقهى.' };
+    case 'held':
+      return { title: 'بانتظار تأكيد الكاشير', text: 'يؤكد طلبك خلال لحظات، ثم يبدأ التحضير. هذه الصفحة تتحدث وحدها.' };
     case 'new':
     case 'preparing':
       if (o.serviceType === 'dinein') return { title: 'استلمنا طلبك', text: 'نحضّره الآن ونقدّمه على طاولة ' + o.table + '.' };
       return {
         title: 'استلمنا طلبك',
         text: o.pickup === '15' || o.pickup === '30'
-          ? 'نجهّزه بتغليف سفري ليكون جاهزاً ' + PICKUP_LABEL[o.pickup] + '. استلمه من منصة الاستلام.'
+          ? 'نجهّزه بتغليف سفري ليكون جاهزاً قرابة ' + pickupAt(o) + '. استلمه من منصة الاستلام.'
           : 'نحضّره الآن بتغليف سفري. استلمه من منصة الاستلام.',
       };
     case 'ready':
@@ -31,7 +33,7 @@ function headline(o: Order): { title: string; text: string } {
     case 'done':
       return { title: 'بالهناء', text: 'سُلّم طلبك. نراك قريباً.' };
     default:
-      return { title: 'أُلغي الطلب', text: 'أعدنا إليك النقاط أو الكوب المجاني إن استُخدما.' };
+      return { title: o.customerCancelled ? 'ألغيت طلبك' : 'تعذّر قبول طلبك', text: [o.cancelReason ? 'السبب: ' + o.cancelReason + '.' : o.customerCancelled ? '' : 'اسأل الكاشير عن السبب.', o.pointsUsed > 0 || o.freeCup ? 'أعدنا إليك رصيد المكافآت.' : ''].filter(Boolean).join(' ') || 'لم يُخصم منك شيء.' };
   }
 }
 
@@ -87,6 +89,13 @@ export function OrderPage() {
     } catch (e) {
       setError(errorText(e));
     }
+    setBusy(false);
+  };
+
+  const canCancel = order.paymentStatus === 'unpaid' && ['awaiting_payment', 'waiting_arrival', 'held', 'new'].includes(order.status);
+  const cancel = async () => {
+    setBusy(true);
+    try { setOrder(await api.cancelOrder(session.token, order.id)); setError(''); void refreshMe(); } catch (e) { setError(errorText(e)); void load(); }
     setBusy(false);
   };
 
@@ -158,6 +167,7 @@ export function OrderPage() {
         </div>
       </div>
 
+      {canCancel ? <CancelButton label="إلغاء الطلب" busy={busy} onConfirm={cancel} /> : null}
       <Link to="/" className="btn btn-line btn-block">العودة إلى الرئيسية</Link>
     </div>
   );

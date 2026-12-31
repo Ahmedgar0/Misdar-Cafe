@@ -67,6 +67,13 @@ export const ERROR_TEXT: Record<string, string> = {
   CODE_WAIT: 'أرسلنا رمزاً قبل قليل. انتظر دقيقة ثم أعد المحاولة.',
   CODE_EXPIRED: 'انتهت صلاحية الرمز. اطلب رمزاً جديداً.',
   SMS: 'تعذر إرسال الرسالة. حاول بعد قليل.',
+  STORE_CLOSED: 'المقهى مغلق الآن. اطلب خلال أوقات العمل.',
+  ORDERS_PAUSED: 'أوقفنا الطلب من الموقع مؤقتاً. حاول بعد قليل أو اطلب من الكاشير.',
+  ACTIVE_LIMIT: 'لديك ثلاثة طلبات جارية. أكملها أو ألغِ أحدها أولاً.',
+  PAID_CANCEL: 'الطلب مدفوع. اطلب من الكاشير استرجاعه.',
+  STARTED: 'بدأ تحضير الطلب، فلا يمكن إلغاؤه من هنا. كلّم الكاشير.',
+  MAP_URL: 'رابط الموقع يجب أن يبدأ بـ https://',
+  HOURS: 'أكمل أوقات العمل للأيام السبعة.',
   PAY: 'طريقة الدفع غير صحيحة.',
 };
 
@@ -169,18 +176,20 @@ export function loyaltyAfterCancel(
 }
 
 /** طلب لا يُحضَّر قبل تأكيد وصول العميل */
-export function needsArrival(sv: Pick<Service, 'type' | 'table' | 'pickup'>, pay: PayMethod): boolean {
+export function needsArrival(sv: Pick<Service, 'type' | 'table' | 'pickup'>): boolean {
   if (sv.table != null) return false;
-  return sv.type === 'dinein' || sv.pickup === 'arrive' || pay === 'cashier';
+  return sv.type === 'dinein' || sv.pickup === 'arrive';
 }
 
 export function initialStatus(sv: Service, pay: PayMethod, total: number): OrderStatus {
   if (pay === 'online' && total > 0) return 'awaiting_payment';
-  return needsArrival(sv, pay) ? 'waiting_arrival' : 'new';
+  if (needsArrival(sv)) return 'waiting_arrival';
+  // السفري والدفع عند الكاشير: يقبله الكاشير أولاً
+  return sv.type === 'takeaway' && pay === 'cashier' && total > 0 ? 'held' : 'new';
 }
 
 export function statusAfterOnlinePayment(sv: Pick<Service, 'type' | 'table' | 'pickup'>): OrderStatus {
-  return needsArrival(sv, 'online') ? 'waiting_arrival' : 'new';
+  return needsArrival(sv) ? 'waiting_arrival' : 'new';
 }
 
 export function validateService(sv: Service): void {

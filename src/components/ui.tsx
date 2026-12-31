@@ -1,7 +1,9 @@
 import { useEffect, useState, type ReactNode } from 'react';
+import { Link } from 'react-router-dom';
 import { api } from '../lib/api';
 import { errorText } from '../lib/pricing';
-import { serviceSummary, stampMessage } from '../lib/format';
+import { dayText, riyadhDay, serviceSummary, stampMessage } from '../lib/format';
+import type { Order, OrderStatus } from '../lib/types';
 import { useApp } from '../state';
 
 const WAVE =
@@ -107,10 +109,8 @@ export function StampRow({ stamps, need, tone }: { stamps: number; need: number;
 
 export function ServiceBar({ onOpen }: { onOpen: () => void }) {
   const { service } = useApp();
-  // مسح رمز الطاولة يعني طلباً محلياً: لا تغيير
-  const locked = service.type === 'dinein' && service.table != null && service.tableSource === 'qr';
   return (
-    <button type="button" className="service-bar" disabled={locked} onClick={onOpen}>
+    <button type="button" className="service-bar" onClick={onOpen}>
       <span className="row" style={{ justifyContent: 'flex-start', minWidth: 0 }}>
         <span className="dot"><Icon name="pin" /></span>
         <span style={{ display: 'flex', flexDirection: 'column', minWidth: 0 }}>
@@ -118,8 +118,39 @@ export function ServiceBar({ onOpen }: { onOpen: () => void }) {
           <span style={{ fontSize: 15, fontWeight: 600 }}>{serviceSummary(service)}</span>
         </span>
       </span>
-      <span className="action">{locked ? 'من رمز الطاولة' : 'تغيير'}</span>
+      <span className="action">تغيير</span>
     </button>
+  );
+}
+
+/** المقهى مغلق أو الطلب موقوف مؤقتاً */
+export function ClosedNotice() {
+  const { menu } = useApp();
+  if (!menu || menu.settings.openNow) return null;
+  const { ordersPaused, hours } = menu.settings;
+  return (
+    <div className="panel warn" role="status" style={{ gap: 2 }}>
+      <b>{ordersPaused ? 'الطلب من الموقع متوقف مؤقتاً' : 'المقهى مغلق الآن'}</b>
+      <span className="small">{ordersPaused ? 'نعود لاستقبال الطلبات بعد قليل.' : 'دوام اليوم: ' + dayText(hours.days[riyadhDay()]) + '. تصفّح القائمة واطلب عند الافتتاح.'}</span>
+    </div>
+  );
+}
+
+const ACTIVE: Partial<Record<OrderStatus, string>> = {
+  awaiting_payment: 'بانتظار الدفع', held: 'بانتظار تأكيد الكاشير', waiting_arrival: 'بانتظار وصولك', new: 'وصل للتحضير', preparing: 'قيد التحضير', ready: 'جاهز للاستلام',
+};
+/** طلبات العميل الجارية: يعود منها إلى صفحة طلبه من أي مكان */
+export function ActiveOrders({ orders }: { orders: Order[] }) {
+  const live = orders.filter((o) => ACTIVE[o.status] && Date.now() - new Date(o.createdAt).getTime() < 12 * 3600 * 1000);
+  return (
+    <>
+      {live.map((o) => (
+        <Link key={o.id} to={'/order/' + o.id} className="card-sage row" style={{ textDecoration: 'none', color: 'inherit', border: '1px solid var(--olive)' }}>
+          <span><b>طلبك الجاري <span dir="ltr">{o.number}</span></b><br /><span className="small" style={{ color: 'var(--sage-ink)' }}>{ACTIVE[o.status]}</span></span>
+          <span className="action">متابعة</span>
+        </Link>
+      ))}
+    </>
   );
 }
 
@@ -160,6 +191,21 @@ export function WaiterButton({ table }: { table: number | null }) {
       </button>
       {error ? <div className="error" role="alert">{error}</div> : null}
     </>
+  );
+}
+
+/** إلغاء بضغطتين حتى لا يُلغى طلب بالخطأ */
+export function CancelButton({ label, busy, onConfirm }: { label: string; busy: boolean; onConfirm: () => void | Promise<void> }) {
+  const [sure, setSure] = useState(false);
+  if (!sure) return <button type="button" className="btn-text" style={{ alignSelf: 'center' }} onClick={() => setSure(true)}>{label}</button>;
+  return (
+    <div className="row" role="group" aria-label={label}>
+      <span className="small">متأكد من الإلغاء؟</span>
+      <span className="row" style={{ gap: 6 }}>
+        <button type="button" className="btn btn-plain" style={{ minHeight: 44 }} disabled={busy} onClick={() => void onConfirm()}>نعم، ألغِ</button>
+        <button type="button" className="btn btn-olive" style={{ minHeight: 44 }} onClick={() => setSure(false)}>تراجع</button>
+      </span>
+    </div>
   );
 }
 

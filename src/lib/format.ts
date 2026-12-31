@@ -1,5 +1,5 @@
 import { groupApplies } from './pricing';
-import type { CartLine, Menu, Order, OrderLine, Pickup, Service, Temp } from './types';
+import type { CartLine, DayHours, Menu, Order, OrderLine, Pickup, Service, Size, Temp } from './types';
 
 export const sar = (n: number): string => (Number.isInteger(n) ? String(n) : n.toFixed(2)) + ' ر.س';
 export const tempLabel = (t: Temp | null): string => (t === 'hot' ? 'ساخن' : t === 'cold' ? 'بارد' : '');
@@ -25,6 +25,35 @@ export interface LineView {
   title: string;
   meta: string;
   unit: number;
+}
+
+/** وقت الاستلام الذي اختاره العميل، محسوباً من لحظة الطلب */
+export function pickupAt(o: Pick<Order, 'createdAt' | 'pickup' | 'serviceType'>): string {
+  if (o.serviceType !== 'takeaway' || (o.pickup !== '15' && o.pickup !== '30')) return '';
+  return new Date(new Date(o.createdAt).getTime() + Number(o.pickup) * 60000).toLocaleTimeString('ar-SA-u-nu-latn', { hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Riyadh' });
+}
+
+export const DAYS = ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
+export function clock(t: string): string {
+  const [h, m] = t.split(':').map(Number);
+  return (h % 12 || 12) + (m ? ':' + String(m).padStart(2, '0') : '') + (h < 12 ? ' ص' : ' م');
+}
+export const riyadhDay = (): number => DAYS_EN.indexOf(new Date().toLocaleDateString('en-US', { weekday: 'short', timeZone: 'Asia/Riyadh' }));
+const DAYS_EN = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+export function dayText(d: DayHours | undefined): string {
+  if (!d || d.closed) return 'مغلق';
+  return d.open === d.close ? 'على مدار اليوم' : 'من ' + clock(d.open) + ' إلى ' + clock(d.close);
+}
+
+/** ملح يزيد على 5 غرامات في الحصة يستوجب وسم الملّاحة */
+export function nutritionText(z: Size | undefined): string {
+  if (!z) return '';
+  return [
+    z.kcal != null ? z.kcal + ' سعرة حرارية' : '',
+    z.walk != null ? 'مشي ' + z.walk + ' دقيقة لحرقها' : '',
+    z.caffeine != null ? 'كافيين ' + z.caffeine + ' ملجم' : '',
+    z.salt != null && z.salt > 5 ? 'عالي الملح' : '',
+  ].filter(Boolean).join(' · ');
 }
 
 export const CHANNEL_LABEL: Record<string, string> = { online: 'طلبات الموقع', pos: 'بيع مباشر', table: 'حسابات الطاولات' };

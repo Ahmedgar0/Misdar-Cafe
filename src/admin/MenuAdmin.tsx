@@ -25,7 +25,12 @@ export function MenuAdmin() {
 
 /* ───────────── الأصناف ───────────── */
 
-interface SizeDraft { label: string; price: string }
+type Fact = 'kcal' | 'walk' | 'caffeine' | 'salt';
+const FACTS: [Fact, string][] = [['kcal', 'سعرات'], ['walk', 'دقائق المشي'], ['caffeine', 'كافيين (ملجم)'], ['salt', 'ملح (غرام)']];
+const ALLERGENS = ['حليب', 'قمح (جلوتين)', 'بيض', 'مكسرات', 'فول سوداني', 'صويا', 'سمسم', 'خردل', 'كرفس', 'ترمس', 'أسماك', 'قشريات', 'رخويات', 'كبريتيت'];
+interface SizeDraft extends Record<Fact, string> { label: string; price: string }
+const str = (n: number | null | undefined) => (n == null ? '' : String(n));
+const blankSize = (label: string): SizeDraft => ({ label, price: '', kcal: '', walk: '', caffeine: '', salt: '' });
 interface ItemDraft extends Omit<Item, 'sizes'> { sizes: SizeDraft[] }
 
 function ItemsTab() {
@@ -40,10 +45,10 @@ function ItemsTab() {
   const blank = (): ItemDraft => ({
     id: newId(), categoryId: menu.categories[0]?.id ?? '', name: '', description: '', hot: true, cold: false, groupIds: [],
     noteTitle: '', available: true, freeCupEligible: false, sort: menu.items.reduce((m, i) => Math.max(m, i.sort), -1) + 1,
-    sizes: [{ label: 'عادي', price: '' }],
+    allergens: [], sizes: [blankSize('عادي')],
   });
   const edit = (it: Item) => {
-    setDraft({ ...it, sizes: it.sizes.map((s) => ({ label: s.label, price: s.price == null ? '' : String(s.price) })) });
+    setDraft({ ...it, sizes: it.sizes.map((s) => ({ label: s.label, price: str(s.price), kcal: str(s.kcal), walk: str(s.walk), caffeine: str(s.caffeine), salt: str(s.salt) })) });
     setIsNew(false);
     setConfirmDelete(false);
     setError('');
@@ -66,7 +71,10 @@ function ItemsTab() {
     const name = draft.name.trim();
     if (!name) { setError('اكتب اسم الصنف.'); return; }
     if (!draft.categoryId) { setError('أضف قسماً أولاً من تبويب الأقسام.'); return; }
-    const sizes: Size[] = draft.sizes.filter((s) => s.label.trim()).map((s) => ({ label: s.label.trim(), price: s.price === '' ? null : Number(s.price) }));
+    const sizes: Size[] = draft.sizes.filter((s) => s.label.trim()).map((s) => ({
+      label: s.label.trim(), price: s.price === '' ? null : Number(s.price),
+      ...Object.fromEntries(FACTS.filter(([k]) => s[k] !== '').map(([k]) => [k, Number(s[k])])),
+    }));
     if (sizes.length === 0) { setError('أضف حجماً واحداً على الأقل.'); return; }
     void run(() => rpc('staff_save_item', { p: { ...draft, name, description: draft.description.trim(), noteTitle: draft.noteTitle.trim(), sizes } }));
   };
@@ -120,8 +128,31 @@ function ItemsTab() {
                 <button type="button" className="icon-btn bare" aria-label="حذف الحجم" onClick={() => patch({ sizes: draft.sizes.filter((_, j) => j !== i) })}><Icon name="close" size={18} /></button>
               </div>
             ))}
-            <button type="button" className="pill-btn" style={{ alignSelf: 'flex-start', borderStyle: 'dashed' }} onClick={() => patch({ sizes: [...draft.sizes, { label: '', price: '' }] })}>أضف حجماً</button>
+            <button type="button" className="pill-btn" style={{ alignSelf: 'flex-start', borderStyle: 'dashed' }} onClick={() => patch({ sizes: [...draft.sizes, blankSize('')] })}>أضف حجماً</button>
           </div>
+          <details>
+            <summary style={{ cursor: 'pointer', fontWeight: 600, minHeight: 44, display: 'flex', alignItems: 'center' }}>السعرات والكافيين ومسببات الحساسية</summary>
+            <div className="stack" style={{ gap: 12 }}>
+              <span className="small">لكل كوب أو حصة، من وصفتك الفعلية. ما تتركه فارغاً لا يظهر للعميل.</span>
+              {draft.sizes.map((s, i) => (
+                <div key={i} className="stack" style={{ gap: 6 }}>
+                  <b className="small">{s.label || 'حجم بلا اسم'}</b>
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 8 }}>
+                    {FACTS.map(([k, label]) => (
+                      <label key={k} className="small">{label}<input className="input num" type="number" min={0} step={k === 'salt' ? '0.1' : '1'} value={s[k]} onChange={(e) => setSize(i, { [k]: e.target.value })} /></label>
+                    ))}
+                  </div>
+                </div>
+              ))}
+              <span className="label">مسببات الحساسية</span>
+              <div className="wrap">
+                {ALLERGENS.map((a) => {
+                  const on = draft.allergens.includes(a);
+                  return <button key={a} type="button" className={'pill-btn' + (on ? ' on' : '')} aria-pressed={on} onClick={() => patch({ allergens: on ? draft.allergens.filter((x) => x !== a) : [...draft.allergens, a] })}>{a}</button>;
+                })}
+              </div>
+            </div>
+          </details>
           <div className="stack"><span className="label">خيارات الصنف</span>
             <div className="wrap">
               {menu.groups.map((g) => {

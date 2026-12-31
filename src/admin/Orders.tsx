@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { printInvoice } from '../components/Receipt';
-import { describeOrderLine, orderWhere, sar, tempLabel } from '../lib/format';
+import { describeOrderLine, orderWhere, pickupAt, sar, tempLabel } from '../lib/format';
 import type { Order, OrderStatus, WaiterCall } from '../lib/types';
 import { useApp } from '../state';
+import { RejectDialog } from './RejectDialog';
 import { VoidDialog } from './approval';
 import { loadInvoiceForPrint } from './Pos';
 import { Dialog, ErrorBox, METHOD_LABEL, Page, dateTime, rpc, time, useAction, useData, useStaff } from './shared';
@@ -32,7 +33,10 @@ export function Orders() {
   const list = orders.data ?? [];
   const col = (st: OrderStatus[]) => list.filter((o) => st.includes(o.status)).sort((a, b) => a.createdAt.localeCompare(b.createdAt));
   const waiting = col(['waiting_arrival', 'awaiting_payment']);
-  const held = col(['held']);
+  const held = col(['held']).filter((o) => o.kind === 'round');
+  const remote = col(['held']).filter((o) => o.kind === 'order');
+  const [reject, setReject] = useState<Order | null>(null);
+  const counter = can('owner', 'manager', 'cashier');
 
   return (
     <Page title="الطلبات" actions={
@@ -55,6 +59,24 @@ export function Orders() {
         </div>
       ) : null}
 
+      {tab === 'board' && counter && remote.length ? (
+        <div className="grid" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(300px, 1fr))' }}>
+          {remote.map((o) => (
+            <div key={o.id} className="panel warn">
+              <div className="row"><b style={{ fontSize: 16 }}>طلب سفري <span dir="ltr">{o.number}</span></b><b className="num">{sar(o.total)}</b></div>
+              <span>{o.lines.map((l) => { const d = describeOrderLine(l); return d.title + (d.meta ? ' (' + d.meta + ')' : ''); }).join('، ')}</span>
+              <span className="small">الاستلام: {pickupAt(o) || 'الآن'} · <span dir="ltr">{o.customerPhone}</span></span>
+              <b className="small">{o.customerVisits ? 'زياراته المدفوعة: ' + o.customerVisits : 'عميل جديد'}{o.customerDropped ? ' · طلبات قُبلت ولم تكتمل: ' + o.customerDropped : ''}</b>
+              <div className="row" style={{ justifyContent: 'flex-start', gap: 8 }}>
+                <button type="button" className="btn btn-olive" disabled={act.busy} onClick={() => void act.run(() => rpc('staff_order_accept', { p_id: o.id })).then(() => orders.reload())}>قبول وإرسال للتحضير</button>
+                <button type="button" className="btn btn-plain" onClick={() => setReject(o)}>رفض</button>
+              </div>
+            </div>
+          ))}
+        </div>
+      ) : null}
+      {reject ? <RejectDialog title={'رفض الطلب ' + reject.number} reasons={['نفد أحد الأصناف', 'ازدحام، حاول لاحقاً', 'نغلق بعد قليل']} onClose={() => { setReject(null); void orders.reload(); }}
+        onConfirm={(r) => rpc('staff_order_reject', { p_id: reject.id, p_reason: r })} /> : null}
       {tab === 'board' && held.length && can('owner', 'manager', 'cashier') ? <Link to="/admin/tables" className="panel warn" style={{ textDecoration: 'none', color: 'inherit' }}><b>طلبات طاولات بانتظار قبولك: {[...new Set(held.map((o) => o.tabName))].join('، ')}</b></Link> : null}
       {tab === 'board' ? (
         <>
@@ -124,6 +146,7 @@ function Ticket({ o, now, onSet }: { o: Order; now: number; onSet: (s: OrderStat
         <span>منذ {mins} د · {time(o.createdAt)}</span>
         {mustPay ? <span className="badge warn">يُحصَّل قبل التسليم</span> : null}
       </div>
+      {pickupAt(o) ? <b className="small">يستلمه {pickupAt(o)}</b> : null}
       <div className="wrap">
         {o.status === 'new' ? <button type="button" className="pill-btn on" onClick={() => onSet('preparing')}>ابدأ التحضير</button> : null}
         {o.status === 'preparing' ? <button type="button" className="pill-btn on" onClick={() => onSet('ready')}>جاهز</button> : null}

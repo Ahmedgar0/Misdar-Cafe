@@ -51,6 +51,8 @@ export const api = {
   getOrder: (token: string, id: string) => anon<Order>('get_order', { p_token: token, p_id: id }),
   myOrders: (token: string) => anon<Order[]>('my_orders', { p_token: token }),
   markArrived: (token: string, id: string, table: number | null) => anon<Order>('mark_arrived', { p_token: token, p_id: id, p_table: table }),
+  cancelOrder: (token: string, id: string) => anon<Order>('cancel_my_order', { p_token: token, p_id: id }),
+  cancelRound: (tab: string, round: string) => anon<GuestTab>('cancel_my_round', { p_tab: tab, p_round: round }),
   // ─── حساب الطاولة: دون تسجيل دخول ───
   placeTableOrder: (table: number, lines: Omit<CartLine, 'key'>[], token: string | null) =>
     anon<GuestTab>('place_table_order', { p_table: table, p_lines: lines, p_token: token }),

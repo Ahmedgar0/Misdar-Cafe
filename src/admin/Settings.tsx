@@ -3,7 +3,8 @@ import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Logo } from '../components/Logo';
 import { api } from '../lib/api';
-import type { Settings } from '../lib/types';
+import { DAYS } from '../lib/format';
+import type { DayHours, Hours, Settings } from '../lib/types';
 import { useApp } from '../state';
 import { ErrorBox, Page, ok, rpc, useAction, useStaff } from './shared';
 
@@ -19,11 +20,14 @@ export function SettingsPage() {
 
   const set = (p: Partial<Settings>) => { setS({ ...s, ...p }); setMsg(''); };
   const num = (k: keyof Settings) => (e: { target: { value: string } }) => set({ [k]: Number(e.target.value) } as Partial<Settings>);
+  const hours: Hours = s.hours.days.length === 7 ? s.hours : { enabled: s.hours.enabled, days: DAYS.map(() => ({ open: '16:00', close: '01:00', closed: false })) };
+  const setDay = (i: number, p: Partial<DayHours>) => set({ hours: { ...hours, days: hours.days.map((d, j) => (j === i ? { ...d, ...p } : d)) } });
   const save = () => {
+    if (hours.enabled && hours.days.some((d) => !d.closed && (!d.open || !d.close))) { act.setError('أكمل وقت الفتح والإغلاق لكل يوم، أو علّمه مغلقاً.'); return; }
     if (!(s.stampsForFree >= 1) || !(s.pointsPerRiyalDiscount >= 1) || s.stampMin < 0 || s.pointsPerRiyal < 0) { act.setError('تحقق من القيم: يجب أن تكون أرقاماً موجبة.'); return; }
     void act.run(async () => {
       await rpc('staff_save_settings', { p: s });
-      await rpc('staff_save_service', { p: { tableCount: s.tableCount, payFirst: s.payFirst, approveFirst: s.approveFirst } });
+      await rpc('staff_save_service', { p: { tableCount: s.tableCount, payFirst: s.payFirst, approveFirst: s.approveFirst, approveTakeaway: s.approveTakeaway, ordersPaused: s.ordersPaused, hours, whatsapp: s.whatsapp, mapUrl: s.mapUrl, email: s.email } });
       await reloadMenu();
       setMsg('حُفظت الإعدادات.');
     });
@@ -44,6 +48,33 @@ export function SettingsPage() {
           <span className="small mute">{s.payFirst ? 'طلبات الطاولات الجديدة لا تصل للباريستا قبل التحصيل. الحسابات المفتوحة الآن تكمل كما هي.' : 'المعتاد: يطلب الزبون أولاً ويدفع مرة واحدة عند المغادرة.'}</span>
         </div>
         <PinPanel />
+        <div className={'panel' + (s.ordersPaused ? ' warn' : '')}>
+          <h2>الطلب من الموقع وأوقات العمل</h2>
+          <label className="row" style={{ justifyContent: 'flex-start', gap: 8 }}><input type="checkbox" checked={s.ordersPaused} onChange={(e) => set({ ordersPaused: e.target.checked })} /> <b>إيقاف استقبال الطلبات الجديدة مؤقتاً</b></label>
+          <label className="row" style={{ justifyContent: 'flex-start', gap: 8 }}><input type="checkbox" checked={s.approveTakeaway} onChange={(e) => set({ approveTakeaway: e.target.checked })} /> الطلب السفري من الموقع ينتظر قبول الكاشير</label>
+          <label className="row" style={{ justifyContent: 'flex-start', gap: 8 }}><input type="checkbox" checked={hours.enabled} onChange={(e) => set({ hours: { ...hours, enabled: e.target.checked } })} /> إظهار أوقات العمل، وإيقاف الطلب خارجها</label>
+          {hours.enabled ? (
+            <div className="stack">
+              {hours.days.map((d, i) => (
+                <div key={i} className="row" style={{ gap: 8 }}>
+                  <span style={{ minWidth: 62 }}>{DAYS[i]}</span>
+                  <input className="input num" type="time" aria-label={'فتح ' + DAYS[i]} disabled={d.closed} value={d.open} onChange={(e) => setDay(i, { open: e.target.value })} />
+                  <input className="input num" type="time" aria-label={'إغلاق ' + DAYS[i]} disabled={d.closed} value={d.close} onChange={(e) => setDay(i, { close: e.target.value })} />
+                  <label className="small row" style={{ gap: 4, flexShrink: 0 }}><input type="checkbox" checked={d.closed} onChange={(e) => setDay(i, { closed: e.target.checked })} /> مغلق</label>
+                </div>
+              ))}
+              <button type="button" className="pill-btn" style={{ alignSelf: 'flex-start' }} onClick={() => set({ hours: { ...hours, days: hours.days.map(() => ({ ...hours.days[0] })) } })}>طبّق وقت الأحد على كل الأيام</button>
+              <span className="small mute">إغلاق بعد منتصف الليل: اكتبه كما هو، مثل 1:00 ص. الحسابات المفتوحة تكمل طلباتها بعد وقت الإغلاق.</span>
+            </div>
+          ) : null}
+        </div>
+        <div className="panel">
+          <h2>التواصل والموقع</h2>
+          <span className="small mute">تظهر للعملاء في صفحة «أوقات العمل والتواصل». الهاتف والعنوان من «بيانات المنشأة».</span>
+          <div className="field"><label htmlFor="ct-wa">رقم واتساب</label><input id="ct-wa" className="input num" dir="ltr" type="tel" placeholder="05XXXXXXXX" value={s.whatsapp} onChange={(e) => set({ whatsapp: e.target.value })} /></div>
+          <div className="field"><label htmlFor="ct-map">رابط الموقع في خرائط Google</label><input id="ct-map" className="input" dir="ltr" type="url" placeholder="https://maps.app.goo.gl/..." value={s.mapUrl} onChange={(e) => set({ mapUrl: e.target.value })} /></div>
+          <div className="field"><label htmlFor="ct-mail">البريد الإلكتروني (اختياري)</label><input id="ct-mail" className="input" dir="ltr" type="email" value={s.email} onChange={(e) => set({ email: e.target.value })} /></div>
+        </div>
         <div className="panel">
           <h2>بيانات المنشأة</h2>
           {!owner ? <span className="small mute">يعدّلها المالك فقط.</span> : null}

@@ -3,6 +3,7 @@
 import schema from '../../supabase/schema.sql?raw';
 import migration from '../../supabase/002_admin_pos.sql?raw';
 import openTabs from '../../supabase/003_open_tabs.sql?raw';
+import customer from '../../supabase/004_customer.sql?raw';
 import type { Transport } from './api';
 import { OrderError } from './pricing';
 import type { Order, StaffMe } from './types';
@@ -50,6 +51,7 @@ export async function createDemoTransport(): Promise<Transport> {
     if (ready.rows[0].ok) {
       const upgraded = await tx.query<{ ok: boolean }>(`select to_regclass('public.tabs') is not null as ok`);
       if (!upgraded.rows[0].ok) await tx.exec(openTabs);
+      await tx.exec(customer);
       return;
     }
     await tx.exec(BOOT);
@@ -62,6 +64,7 @@ export async function createDemoTransport(): Promise<Transport> {
     for (const a of ACCOUNTS.slice(1)) await tx.query('select staff_add_member($1, $2, $3)', [a.email, a.name, a.role]);
     await tx.exec(SEED(ACCOUNTS[0].id));
     await tx.exec(openTabs);
+    await tx.exec(customer);
     await tx.query('select staff_set_pin($1)', ['1234']);
   });
 

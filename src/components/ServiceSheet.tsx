@@ -36,7 +36,7 @@ export function ServiceSheet({ onClose }: { onClose: () => void }) {
           <div className="card-sage row">
             <span>
               <b style={{ fontSize: 18 }}>طاولة {service.table}</b><br />
-              <span className="small" style={{ color: 'var(--sage-ink)' }}>أدخلتها يدوياً</span>
+              <span className="small" style={{ color: 'var(--sage-ink)' }}>{service.tableSource === 'qr' ? 'من رمز الطاولة' : 'أدخلتها يدوياً'}</span>
             </span>
             <button type="button" className="btn btn-line" onClick={() => setService({ table: null, tableSource: null })}>تغيير الطاولة</button>
           </div>

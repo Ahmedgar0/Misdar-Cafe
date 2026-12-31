@@ -5,6 +5,7 @@ import { describeOrderLine, sar } from '../lib/format';
 import { computeTotals, freeCupReady, normalizePhone } from '../lib/pricing';
 import type { Order, OrderLine, OrderStatus, Tab } from '../lib/types';
 import { useApp } from '../state';
+import { RejectDialog } from './RejectDialog';
 import { VoidDialog, useApproval } from './approval';
 import { CashDialog, DiscountDialog, DoneDialog, SplitDialog, loadInvoiceForPrint, type PosCustomer, type Sale } from './Pos';
 import { Dialog, ErrorBox, Page, rpc, time, useAction, useData, useStaff } from './shared';
@@ -76,6 +77,7 @@ function TabDialog({ t, busyTables, onClose, onChanged, onSettle }: { t: Tab; bu
   const [voiding, setVoiding] = useState<{ o: Order; i: number; l: OrderLine } | null>(null);
   const [moving, setMoving] = useState(false);
   const [leaving, setLeaving] = useState(false);
+  const [rejecting, setRejecting] = useState(false);
   const [reason, setReason] = useState('');
   const run = (fn: () => Promise<unknown>) => act.run(async () => { await fn(); return true; }).then((r) => { onChanged(); return r; });
   const pending = t.status === 'pending';
@@ -96,7 +98,7 @@ function TabDialog({ t, busyTables, onClose, onChanged, onSettle }: { t: Tab; bu
             <b>{payFirst ? 'الدفع أولاً: حصّل المبلغ ليبدأ التحضير.' : 'طلب جديد من جوال العميل. تأكد أن على الطاولة أحداً ثم اقبله.'}</b>
             <div className="row" style={{ justifyContent: 'flex-start', gap: 8 }}>
               {!payFirst || can('owner', 'manager') ? <button type="button" className="btn btn-olive" disabled={act.busy} onClick={() => void run(() => rpc('staff_tab_accept', { p_tab: t.id }))}>قبول وإرسال للتحضير</button> : null}
-              <button type="button" className="btn btn-plain" disabled={act.busy} onClick={() => void run(() => rpc('staff_tab_reject', { p_tab: t.id })).then((r) => { if (r) onClose(); })}>رفض</button>
+              <button type="button" className="btn btn-plain" disabled={act.busy} onClick={() => setRejecting(true)}>رفض</button>
             </div>
           </div>
         ) : null}
@@ -148,6 +150,8 @@ function TabDialog({ t, busyTables, onClose, onChanged, onSettle }: { t: Tab; bu
       </Dialog>
       {voiding ? <VoidDialog title={'إلغاء ' + voiding.l.name} max={voiding.l.qty} started={started(voiding.o.status)} onClose={() => { setVoiding(null); onChanged(); }}
         onConfirm={(v) => rpc('staff_void_line', { p_id: voiding.o.id, p_line: voiding.i, p_qty: v.qty, p_reason: v.reason, p_waste: v.waste, p_approval: v.approval })} /> : null}
+      {rejecting ? <RejectDialog title={'رفض طلب ' + t.name} reasons={['الطاولة غير مشغولة', 'نفد أحد الأصناف', 'نغلق بعد قليل']} onClose={() => setRejecting(false)}
+        onConfirm={async (r) => { await rpc('staff_tab_reject', { p_tab: t.id, p_reason: r }); onChanged(); onClose(); }} /> : null}
       {appr.dialog}
     </>
   );

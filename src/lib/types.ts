@@ -4,6 +4,14 @@ export interface Size {
   label: string;
   /** null = السعر لم يحدد بعد، فلا يمكن طلب هذا الحجم */
   price: number | null;
+  /** بيانات غذائية لهذا الحجم، يكتبها المالك من وصفته */
+  kcal?: number | null;
+  /** ملليجرام في الكوب */
+  caffeine?: number | null;
+  /** غرام في الحصة */
+  salt?: number | null;
+  /** دقائق المشي لحرق السعرات */
+  walk?: number | null;
 }
 
 export interface Category {
@@ -40,12 +48,17 @@ export interface Item {
   groupIds: string[];
   /** عنوان الحقل النصي الذي يكتبه العميل، مثل «صف قهوتك». فارغ = بلا حقل */
   noteTitle: string;
+  allergens: string[];
   available: boolean;
   freeCupEligible: boolean;
   sort: number;
 }
 
 export interface Address { street: string; building: string; district: string; city: string; postal: string; additional?: string }
+
+export interface DayHours { open: string; close: string; closed: boolean }
+/** days: سبعة أيام تبدأ بالأحد */
+export interface Hours { enabled: boolean; days: DayHours[] }
 
 export interface Settings {
   stampMin: number;
@@ -69,6 +82,14 @@ export interface Settings {
   payFirst: boolean;
   /** أول طلب من كل طاولة ينتظر قبول الكاشير */
   approveFirst: boolean;
+  /** السفري والدفع عند الكاشير ينتظر قبول الكاشير */
+  approveTakeaway: boolean;
+  ordersPaused: boolean;
+  hours: Hours;
+  openNow: boolean;
+  whatsapp: string;
+  mapUrl: string;
+  email: string;
 }
 
 export interface Menu {
@@ -88,6 +109,8 @@ export interface Service {
   /** طلب محلي من خارج المقهى: يبدأ التحضير عند الوصول */
   later: boolean;
   pickup: Pickup;
+  /** وقت تحديد الطاولة، ليُفك ارتباطها بعد ساعات */
+  tableAt?: number;
 }
 
 export interface LineChoice {
@@ -176,6 +199,11 @@ export interface Order {
   discountReason: string;
   createdBy: string | null;
   invoiceId: string | null;
+  acceptedAt: string | null;
+  cancelReason: string;
+  customerCancelled: boolean;
+  customerVisits: number;
+  customerDropped: number;
   payments: { method: PayKind; kind: 'sale' | 'refund'; amount: number }[];
 }
 
@@ -289,6 +317,7 @@ export interface GuestTab {
   billRequested: boolean;
   linked: boolean;
   payFirst: boolean;
+  closeReason: string;
   total: number;
   invoiceId: string | null;
   rounds: Pick<Order, 'id' | 'number' | 'status' | 'lines' | 'total' | 'createdAt'>[];

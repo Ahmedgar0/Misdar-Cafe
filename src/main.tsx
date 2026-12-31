@@ -5,6 +5,7 @@ import { AdminApp } from './admin/AdminApp';
 import { Shell } from './components/Shell';
 import { Cart } from './pages/Cart';
 import { Home } from './pages/Home';
+import { Info, Privacy } from './pages/Info';
 import { InvoicePage } from './pages/InvoicePage';
 import { Login } from './pages/Login';
 import { MenuPage } from './pages/MenuPage';
@@ -32,6 +33,8 @@ createRoot(document.getElementById('root')!).render(
             <Route path="/menu" element={<MenuPage />} />
             <Route path="/cart" element={<Cart />} />
             <Route path="/login" element={<Login />} />
+            <Route path="/info" element={<Info />} />
+            <Route path="/privacy" element={<Privacy />} />
             <Route path="/rewards" element={<Rewards />} />
             <Route path="/pay/return" element={<PayReturn />} />
             <Route path="/pay/:id" element={<Pay />} />

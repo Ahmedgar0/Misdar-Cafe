@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { sar } from '../lib/format';
+import { nutritionText, sar } from '../lib/format';
 import { groupApplies } from '../lib/pricing';
 import type { Item, Temp } from '../lib/types';
 import { useApp } from '../state';
@@ -62,17 +62,24 @@ export function ItemSheet({ item, initialTemp, onClose }: { item: Item; initialT
         </div>
       ) : null}
 
-      {item.sizes.length > 1 ? (
+      {item.sizes.filter((s) => s.price != null).length > 1 ? (
         <div className="stack">
           <span className="label">الحجم</span>
           <div className="wrap">
-            {item.sizes.map((s, i) => (
-              <button key={i} type="button" className={'chip' + (sizeIndex === i ? ' on' : '')} disabled={s.price == null}
+            {item.sizes.map((s, i) => (s.price == null ? null :
+              <button key={i} type="button" className={'chip' + (sizeIndex === i ? ' on' : '')}
                 aria-pressed={sizeIndex === i} onClick={() => setSizeIndex(i)}>
-                {s.label} · {s.price == null ? 'السعر لاحقاً' : sar(s.price)}
+                {s.label} · {sar(s.price)}
               </button>
             ))}
           </div>
+        </div>
+      ) : null}
+
+      {nutritionText(size) || item.allergens.length ? (
+        <div className="small" style={{ color: 'var(--sage-ink)' }}>
+          {nutritionText(size) ? <div>{nutritionText(size)}</div> : null}
+          {item.allergens.length ? <div><b>مسببات حساسية:</b> {item.allergens.join('، ')}</div> : null}
         </div>
       ) : null}
 
