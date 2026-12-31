@@ -48,12 +48,31 @@ export const ERROR_TEXT: Record<string, string> = {
   BUSY: 'عملية توقيع أخرى جارية. حاول بعد ثوانٍ.',
   CONFIG: 'متغيرات الخادم ناقصة في إعدادات Netlify.',
   SERVICE: 'اختر طريقة الطلب.',
+  TAB_CLOSED: 'هذا الحساب أُغلق.',
+  TAB_NAME: 'اختر الطاولة أو اكتب اسم العميل.',
+  TABLE_UNKNOWN: 'رقم الطاولة غير موجود. تأكد منه أو امسح الرمز.',
+  TABLE_BUSY: 'الطاولة عليها حساب مفتوح.',
+  TOO_MANY: 'طلبات كثيرة في وقت قصير. نادِ النادل ليساعدك.',
+  HELD: 'الطلب بانتظار قبول الكاشير.',
+  PAY_FIRST: 'وضع «الدفع أولاً» مفعّل: حصّل المبلغ ليبدأ التحضير.',
+  USE_TAB: 'هذا الطلب ضمن حساب مفتوح. حاسبه من صفحة الطاولات.',
+  TOTAL_CHANGED: 'تغيّر المجموع، ربما وصل طلب جديد. راجع الحساب ثم حصّل.',
+  APPROVAL: 'تحتاج موافقة المدير.',
+  OPEN_TABS: 'توجد حسابات مفتوحة. حاسبها أو سلّمها للوردية التالية.',
+  PIN_FORMAT: 'رمز الموافقة من 4 إلى 6 أرقام.',
+  PIN_WRONG: 'رمز المدير غير صحيح.',
+  PIN_LOCKED: 'محاولات كثيرة. انتظر 10 دقائق أو اطلب المدير.',
+  PIN_NONE: 'لم يضبط أي مدير رمز موافقة بعد (الإعدادات).',
+  CODE_WAIT: 'أرسلنا رمزاً قبل قليل. انتظر دقيقة ثم أعد المحاولة.',
+  CODE_EXPIRED: 'انتهت صلاحية الرمز. اطلب رمزاً جديداً.',
+  SMS: 'تعذر إرسال الرسالة. حاول بعد قليل.',
   PAY: 'طريقة الدفع غير صحيحة.',
 };
 
 export function errorText(e: unknown): string {
   const raw = e instanceof Error ? e.message : String(e);
-  const code = Object.keys(ERROR_TEXT).find((k) => raw.includes(k));
+  // أطول رمز مطابق، فلا يُقرأ TAB_CLOSED على أنه CLOSED
+  const code = Object.keys(ERROR_TEXT).filter((k) => raw.includes(k)).sort((a, b) => b.length - a.length)[0];
   return code ? ERROR_TEXT[code] : 'تعذر تنفيذ العملية. حاول مرة أخرى.';
 }
 

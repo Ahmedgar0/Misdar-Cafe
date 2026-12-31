@@ -1,4 +1,4 @@
-/* مسدار: زيتي للبطاقات الرئيسية، أوف وايت مموج للخلفية، أسود للتنقل، رصاصي للثانوي. */
+/* بن 249: زيتي للبطاقات الرئيسية، أوف وايت مموج للخلفية، أسود للتنقل، رصاصي للثانوي. */
 :root {
   --olive: #2f3b25;
   --olive-line: #475636;
@@ -13,7 +13,7 @@
   --line-strong: #8f8d83;
   --mute: #5c5f57;
   --font: 'Alexandria', 'Segoe UI', Tahoma, sans-serif;
-  --display: 'Aref Ruqaa', 'Alexandria', serif;
+  --display: 'Alexandria', sans-serif;
   color-scheme: light;
 }
 
@@ -355,3 +355,20 @@ textarea.input { padding: 12px 14px; min-height: 92px; line-height: 1.6; resize:
 
 .invoice-page { max-width: 820px; margin: 0 auto; padding: 24px 16px 48px; }
 .invoice-page .receipt.a4 { background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 28px; }
+
+/* ───── الطاولات والحسابات المفتوحة ───── */
+.logo { display: block; }
+.receipt .logo { margin: 0 auto; color: #000; }
+.tbl-grid { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
+.tbl-card { min-height: 112px; padding: 14px; border: 1px dashed var(--line-strong); border-radius: 20px; background: transparent; color: inherit; text-align: start; display: flex; flex-direction: column; justify-content: space-between; gap: 6px; }
+.tbl-card b { font-size: 17px; }
+.tbl-card .amt { font-size: 20px; font-weight: 700; }
+.tbl-card.busy { background: var(--olive); border: 1px solid var(--olive); color: var(--off); }
+.tbl-card.bill { background: var(--ink); border: 1px solid var(--ink); color: var(--off); }
+.tbl-card.pending { background: #f6e7c8; border: 2px solid #c98a2e; color: #4d3505; }
+.tbl-pick { display: grid; gap: 6px; grid-template-columns: repeat(6, minmax(0, 1fr)); }
+.tbl-pick button { min-height: 44px; border: 1px solid var(--line-strong); border-radius: 12px; background: transparent; font-weight: 600; }
+.tbl-pick button.busy { background: var(--sage); }
+.tbl-pick button.on { background: var(--olive); border-color: var(--olive); color: var(--off); }
+.ticket.vlate { border-color: #b3402a; box-shadow: inset 6px 0 0 #b3402a; }
+.btn.grow { flex: 1 1 auto; }

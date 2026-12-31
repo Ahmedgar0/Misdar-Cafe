@@ -155,7 +155,7 @@ export async function onboard(sb: Db, input: OnboardInput): Promise<{ ok: boolea
   const key = generateKey();
   const csr = buildCsr(key, {
     env, vatNumber: input.vatNumber, orgName: input.orgName, branchName: input.branchName,
-    commonName: `Misdar-POS-${String(st.egs_serial).slice(0, 8)}`, serial: `1-Misdar|2-Web|3-${st.egs_serial}`,
+    commonName: `Bunn249-POS-${String(st.egs_serial).slice(0, 8)}`, serial: `1-Bunn249|2-Web|3-${st.egs_serial}`,
     location: input.location, industry: input.industry,
   });
 

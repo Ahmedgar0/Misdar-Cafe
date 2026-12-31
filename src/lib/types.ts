@@ -64,6 +64,11 @@ export interface Settings {
   phone: string;
   receiptFooter: string;
   invoicePrefix: string;
+  tableCount: number;
+  /** الدفع أولاً: لا يبدأ التحضير قبل التحصيل (ليالي الازدحام) */
+  payFirst: boolean;
+  /** أول طلب من كل طاولة ينتظر قبول الكاشير */
+  approveFirst: boolean;
 }
 
 export interface Menu {
@@ -118,6 +123,7 @@ export interface OrderInput {
 export type OrderStatus =
   | 'awaiting_payment'
   | 'waiting_arrival'
+  | 'held'
   | 'new'
   | 'preparing'
   | 'ready'
@@ -135,6 +141,8 @@ export interface OrderLine {
   note: string;
   qty: number;
   unitPrice: number;
+  voided?: boolean;
+  voidReason?: string;
 }
 
 export interface Order {
@@ -158,7 +166,12 @@ export interface Order {
   loyaltySettled: boolean;
   customerPhone: string | null;
   createdAt: string;
-  channel: 'online' | 'pos';
+  channel: 'online' | 'pos' | 'table';
+  /** round: جولة من حساب مفتوح، bill: فاتورة الحساب المجمّعة */
+  kind: 'order' | 'round' | 'bill';
+  tabId: string | null;
+  tabToken: string | null;
+  tabName: string | null;
   manualDiscount: number;
   discountReason: string;
   createdBy: string | null;
@@ -248,4 +261,49 @@ export interface WaiterCall {
   id: string;
   table: number;
   createdAt: string;
+}
+
+/** حساب مفتوح كما يراه الموظف */
+export interface Tab {
+  id: string;
+  number: string;
+  token: string;
+  table: number | null;
+  label: string;
+  name: string;
+  status: 'pending' | 'open' | 'paid' | 'cancelled' | 'uncollected';
+  openedAt: string;
+  openedBy: string | null;
+  billRequestedAt: string | null;
+  customerPhone: string | null;
+  total: number;
+  rounds: Order[];
+}
+
+/** الحساب كما يراه العميل على الطاولة */
+export interface GuestTab {
+  token: string;
+  table: number | null;
+  name: string;
+  status: Tab['status'];
+  billRequested: boolean;
+  linked: boolean;
+  payFirst: boolean;
+  total: number;
+  invoiceId: string | null;
+  rounds: Pick<Order, 'id' | 'number' | 'status' | 'lines' | 'total' | 'createdAt'>[];
+}
+
+export interface Alerts {
+  pending: number;
+  bills: number;
+  calls: number;
+  newOrders: number;
+  lastOrder: string | null;
+  openTabs: number;
+  openTotal: number | null;
+  unpaidOrders: number;
+  uncollected: { count: number; total: number } | null;
+  voids: { count: number; total: number } | null;
+  salesYear: number | null;
 }

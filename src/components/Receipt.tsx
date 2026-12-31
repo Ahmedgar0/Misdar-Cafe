@@ -1,8 +1,9 @@
 import QRCode from 'qrcode';
 import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { sar } from '../lib/format';
-import type { Invoice } from '../lib/types';
+import { describeOrderLine, sar } from '../lib/format';
+import { Logo } from './Logo';
+import type { Invoice, Tab } from '../lib/types';
 
 const METHOD: Record<string, string> = { cash: 'نقداً', card: 'شبكة', online: 'دفع إلكتروني' };
 
@@ -43,7 +44,7 @@ export function Receipt({ inv, size, qr }: { inv: Invoice; size: '80mm' | 'a4'; 
   return (
     <div className={'receipt ' + (size === '80mm' ? 'r80' : 'a4')} dir="rtl">
       <div className="c">
-        <div className="store">{s.storeName || s.name}</div>
+        <div className="store">{/249/.test(s.storeName) ? <Logo height={size === '80mm' ? 44 : 60} /> : s.storeName || s.name}</div>
         {s.name && s.name !== s.storeName ? <div>{s.name}</div> : null}
         {addr ? <div className="muted">{addr}</div> : null}
         {s.phone ? <div className="muted" dir="ltr">{s.phone}</div> : null}
@@ -94,11 +95,37 @@ export function Receipt({ inv, size, qr }: { inv: Invoice; size: '80mm' | 'a4'; 
 
 // ─── الطباعة: يُرسم الإيصال خارج التطبيق ثم يُطبع وحده ───
 
-type Job = { inv: Invoice; size: '80mm' | 'a4' } | null;
+type Job = { inv: Invoice; size: '80mm' | 'a4'; tab?: undefined } | { tab: Tab; size: '80mm'; inv?: undefined } | null;
 let setJob: ((j: Job) => void) | null = null;
 
 export function printInvoice(inv: Invoice, size: '80mm' | 'a4' = '80mm') {
   setJob?.({ inv, size });
+}
+
+/** كشف الحساب قبل الدفع: ليس فاتورة، بلا رقم فاتورة ولا ضريبة ولا رمز QR */
+export function printCheck(tab: Tab) {
+  setJob?.({ tab, size: '80mm' });
+}
+
+function Check({ tab }: { tab: Tab }) {
+  return (
+    <div className="receipt r80" dir="rtl">
+      <div className="c"><Logo height={40} /></div>
+      <div className="ttl">كشف حساب — ليس فاتورة</div>
+      <div className="kv"><span>الحساب</span><b>{tab.name}</b></div>
+      <div className="kv"><span>فُتح</span><span dir="ltr">{dt(tab.openedAt)}</span></div>
+      <div style={{ marginTop: 6 }}>
+        {tab.rounds.filter((o) => o.status !== 'cancelled').flatMap((o) => o.lines.filter((l) => !l.voided).map((l, i) => (
+          <div className="rl" key={o.id + i}>
+            <div className="top"><span>{describeOrderLine({ ...l, qty: 1 }).title}</span><span className="num">{sar(l.unitPrice * l.qty)}</span></div>
+            <div className="sub num">{l.qty} × {sar(l.unitPrice)}</div>
+          </div>
+        )))}
+      </div>
+      <div className="tot"><div className="kv grand"><span>المجموع</span><span className="num">{sar(tab.total)}</span></div></div>
+      <div className="c muted" style={{ marginTop: 6 }}>تُسلَّم الفاتورة بعد الدفع. اذكر جوالك للمكافآت.</div>
+    </div>
+  );
 }
 
 export function PrintHost() {
@@ -109,7 +136,7 @@ export function PrintHost() {
     return () => { setJob = null; };
   }, []);
   useEffect(() => {
-    if (!job || !qr) return;
+    if (!job || (job.inv && !qr)) return;
     const style = document.createElement('style');
     style.textContent = job.size === '80mm' ? '@page { size: 80mm auto; margin: 0 }' : '@page { size: A4; margin: 12mm }';
     document.head.appendChild(style);
@@ -130,5 +157,5 @@ export function PrintHost() {
   }, [job, qr]);
   const root = typeof document !== 'undefined' ? document.getElementById('print-root') : null;
   if (!job || !root) return null;
-  return createPortal(<Receipt inv={job.inv} size={job.size} qr={qr} />, root);
+  return createPortal(job.tab ? <Check tab={job.tab} /> : <Receipt inv={job.inv} size={job.size} qr={qr} />, root);
 }

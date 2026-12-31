@@ -15,7 +15,7 @@ export function seedMenu(): Menu {
   return {
     settings: {
       stampMin: 6, stampsForFree: 3, pointsPerRiyal: 1, pointsPerRiyalDiscount: 20, deliveryEnabled: false,
-      storeName: 'مسدار', legalName: '', crNumber: '', vatNumber: '', vatEnabled: false, vatRate: 15,
+      storeName: 'بن 249', legalName: '', crNumber: '', vatNumber: '', vatEnabled: false, tableCount: 12, payFirst: false, approveFirst: true, vatRate: 15,
       address: { street: '', building: '', district: '', city: 'الرياض', postal: '' }, phone: '', receiptFooter: '', invoicePrefix: 'INV-',
     },
     categories: [

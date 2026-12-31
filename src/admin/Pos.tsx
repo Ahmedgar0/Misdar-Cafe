@@ -1,16 +1,16 @@
 import { useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { printInvoice } from '../components/Receipt';
 import { Icon } from '../components/ui';
 import { api } from '../lib/api';
 import { describeCartLine, describeOrderLine, sar } from '../lib/format';
 import { computeTotals, freeCupReady, groupApplies, normalizePhone } from '../lib/pricing';
-import type { CartLine, FreeCup, Invoice, Item, Order, Shift, Temp } from '../lib/types';
+import type { CartLine, FreeCup, Invoice, Item, Order, Shift, Tab, Temp } from '../lib/types';
 import { useApp } from '../state';
 import { Dialog, ErrorBox, METHOD_LABEL, Page, rpc, useAction, useData, useStaff } from './shared';
 
-interface Customer { id: string; phone: string; stamps: number; points: number; orders: number }
-type Sale = { order: Order; change: number; invoiceId: string | null };
+export interface PosCustomer { id: string; phone: string; stamps: number; points: number; orders: number }
+export type Sale = { order: Order; change: number; invoiceId: string | null };
 
 const AUTO_PRINT = 'misdar.pos.autoprint';
 
@@ -36,9 +36,17 @@ export function Pos() {
   const [q, setQ] = useState('');
   const [lines, setLines] = useState<CartLine[]>([]);
   const [open, setOpen] = useState<Item | null>(null);
-  const [service, setService] = useState<{ type: 'takeaway' | 'dinein'; table: string }>({ type: 'takeaway', table: '' });
+  const nav = useNavigate();
+  const [params, setParams] = useSearchParams();
+  const tabId = params.get('tab');
+  const tabs = useData(() => rpc<Tab[]>('staff_tabs'), [], true);
+  const target = tabId ? (tabs.data ?? []).find((t) => t.id === tabId) ?? null : null;
+  const [service, setService] = useState<{ type: 'takeaway' | 'dinein'; table: string }>(() => (params.get('table') || params.get('send')
+    ? { type: 'dinein', table: params.get('table') ?? '' } : { type: 'takeaway', table: '' }));
+  const [label, setLabel] = useState('');
+  const [sent, setSent] = useState('');
   const [phone, setPhone] = useState('');
-  const [customer, setCustomer] = useState<Customer | null>(null);
+  const [customer, setCustomer] = useState<PosCustomer | null>(null);
   const [usePoints, setUsePoints] = useState(false);
   const [free, setFree] = useState<FreeCup | null>(null);
   const [discount, setDiscount] = useState<{ amount: number; reason: string } | null>(null);
@@ -92,14 +100,28 @@ export function Pos() {
     if (!phone.trim()) return;
     await act.run(async () => {
       const p = normalizePhone(phone);
-      const found = await rpc<Customer[]>('staff_customers', { p_search: p });
+      const found = await rpc<PosCustomer[]>('staff_customers', { p_search: p });
       setCustomer(found.find((c) => c.phone === p) ?? { id: '', phone: p, stamps: 0, points: 0, orders: 0 });
     });
   };
 
   const reset = () => {
     setLines([]); setPhone(''); setCustomer(null); setUsePoints(false); setFree(null); setDiscount(null);
-    setService({ type: 'takeaway', table: '' }); setPay(null);
+    setService({ type: 'takeaway', table: '' }); setPay(null); setLabel('');
+    if (params.toString()) setParams({}, { replace: true });
+  };
+
+  /** يرسل الأصناف للتحضير ويضيفها إلى حساب الطاولة أو الاسم، والدفع لاحقاً */
+  const send = async () => {
+    const r = await act.run(() => rpc<Tab>('staff_tab_send', { p: {
+      tabId: tabId ?? '', table: !tabId && service.type === 'dinein' ? service.table : '', label, type: target?.table != null ? 'dinein' : service.type,
+      lines: views.map(({ l: { key: _k, ...rest } }) => rest),
+    } }));
+    if (!r) return;
+    const back = !!tabId || !!params.get('table');
+    reset();
+    void tabs.reload();
+    if (back) nav('/admin/tables'); else { setSent(`أُرسل للتحضير على حساب ${r.name}. المجموع ${sar(r.total)}`); window.setTimeout(() => setSent(''), 6000); }
   };
 
   const sell = async (payments: { method: 'card'; amount: number }[], tendered: number | null) => {
@@ -130,7 +152,7 @@ export function Pos() {
     return <Page title="الكاشير"><OpenShift onOpen={() => void shift.reload()} /></Page>;
   }
 
-  const unpaid = (pending.data ?? []).filter((o) => o.paymentStatus === 'unpaid' && o.payMethod === 'cashier' && o.status !== 'cancelled' && o.status !== 'refunded');
+  const unpaid = (pending.data ?? []).filter((o) => o.kind === 'order' && o.paymentStatus === 'unpaid' && o.payMethod === 'cashier' && o.status !== 'cancelled' && o.status !== 'refunded');
 
   return (
     <Page title="الكاشير" actions={
@@ -143,6 +165,7 @@ export function Pos() {
       </>
     }>
       <ErrorBox text={shift.error} />
+      {sent ? <div className="notice" role="status">{sent}</div> : null}
       {unpaid.length > 0 ? (
         <div className="panel warn">
           <h2>طلبات من الموقع بانتظار الدفع عند الكاشير</h2>
@@ -180,14 +203,21 @@ export function Pos() {
         </div>
 
         <aside className="ticket-panel" aria-label="الفاتورة الحالية">
-          <div className="seg" style={{ gridTemplateColumns: 'repeat(2, minmax(0, 1fr))' }}>
+          {tabId ? <div className="card-sage row" style={{ padding: 12 }}><b>إضافة إلى {target?.name ?? 'الحساب'}</b><span className="num">{target ? sar(target.total) : ''}</span></div> : null}
+          {!tabId ? <div className="seg" style={{ gridTemplateColumns: 'repeat(2, minmax(0, 1fr))' }}>
             <button type="button" className={service.type === 'takeaway' ? 'on' : ''} onClick={() => setService({ type: 'takeaway', table: '' })}>سفري</button>
             <button type="button" className={service.type === 'dinein' ? 'on' : ''} onClick={() => setService({ ...service, type: 'dinein' })}>محلي</button>
-          </div>
-          {service.type === 'dinein' ? (
-            <input className="input num" type="number" min={1} inputMode="numeric" placeholder="رقم الطاولة (اختياري)" aria-label="رقم الطاولة"
-              value={service.table} onChange={(e) => setService({ ...service, table: e.target.value })} />
+          </div> : null}
+          {!tabId && service.type === 'dinein' ? (
+            <div className="tbl-pick" role="group" aria-label="الطاولة">
+              {Array.from({ length: s.tableCount }, (_, i) => String(i + 1)).map((n) => {
+                const busy = (tabs.data ?? []).some((x) => x.table === Number(n));
+                return <button key={n} type="button" className={(service.table === n ? 'on ' : '') + (busy ? 'busy' : '')} title={busy ? 'عليها حساب مفتوح: يُضاف إليه' : ''} aria-pressed={service.table === n}
+                  onClick={() => setService({ ...service, table: service.table === n ? '' : n })}>{n}</button>;
+              })}
+            </div>
           ) : null}
+          {!tabId && !service.table ? <input className="input" placeholder="اسم العميل للدفع لاحقاً" aria-label="اسم العميل" maxLength={40} value={label} onChange={(e) => setLabel(e.target.value)} /> : null}
 
           <div>
             {views.length === 0 && !usedFree ? <p className="empty">اختر الأصناف من القائمة</p> : null}
@@ -205,7 +235,7 @@ export function Pos() {
             {usedFree ? <div className="tline"><b>{freeOptions.find((o) => o.itemId === free!.itemId && o.temp === free!.temp)?.label}</b><span className="badge">مجاني</span><b>0</b></div> : null}
           </div>
 
-          <div className="stack">
+          {!tabId ? <div className="stack">
             <div className="row" style={{ gap: 6 }}>
               <input className="input grow num" dir="ltr" type="tel" inputMode="tel" placeholder="05XXXXXXXX" aria-label="جوال العميل للمكافآت"
                 value={phone} onChange={(e) => { setPhone(e.target.value); setCustomer(null); }} onKeyDown={(e) => { if (e.key === 'Enter') void lookup(); }} />
@@ -229,7 +259,7 @@ export function Pos() {
                 ) : null}
               </div>
             ) : null}
-          </div>
+          </div> : null}
 
           <div className="summary">
             <div className="row"><span>المجموع</span><span className="num">{sar(subtotal)}</span></div>
@@ -239,14 +269,19 @@ export function Pos() {
             {s.vatEnabled ? <span className="small mute">شامل ضريبة القيمة المضافة {s.vatRate}%</span> : null}
           </div>
           <ErrorBox text={act.error} />
-          <div className="paybtns">
+ {tabId || service.table || label.trim() ? (
+            <button type="button" className="btn btn-olive btn-block" style={{ minHeight: 58 }} disabled={views.length === 0 || act.busy} onClick={() => void send()}>
+              أرسل للتحضير · الدفع لاحقاً
+            </button>
+          ) : null}
+          {!tabId ? <div className="paybtns">
             <button type="button" className="btn-ink" style={{ background: 'var(--ink)', color: 'var(--off)' }} disabled={empty || act.busy} onClick={() => (total === 0 ? void sell([], null) : setPay('cash'))}>نقدي</button>
             <button type="button" style={{ background: 'var(--olive)', color: 'var(--off)' }} disabled={empty || act.busy || total === 0} onClick={() => void sell([{ method: 'card', amount: total }], null)}>شبكة</button>
             <button type="button" style={{ background: 'var(--sage)' }} disabled={empty || act.busy || total === 0} onClick={() => setPay('split')}>مقسوم</button>
-          </div>
+          </div> : null}
           <div className="row">
-            {can('owner', 'manager') ? <button type="button" className="btn-text" disabled={empty} onClick={() => setAskDiscount(true)}>خصم يدوي</button> : <span />}
-            <button type="button" className="btn-text" disabled={empty && !phone} onClick={reset}>إفراغ</button>
+            {!tabId && can('owner', 'manager') ? <button type="button" className="btn-text" disabled={empty} onClick={() => setAskDiscount(true)}>خصم يدوي</button> : <span />}
+            <button type="button" className="btn-text" disabled={empty && !phone && !tabId} onClick={reset}>إفراغ</button>
           </div>
         </aside>
       </div>
@@ -276,7 +311,7 @@ function OpenShift({ onOpen }: { onOpen: () => void }) {
   );
 }
 
-function CashDialog({ total, busy, error, onClose, onPay }: { total: number; busy: boolean; error: string; onClose: () => void; onPay: (tendered: number) => void }) {
+export function CashDialog({ total, busy, error, onClose, onPay }: { total: number; busy: boolean; error: string; onClose: () => void; onPay: (tendered: number) => void }) {
   const [v, setV] = useState('');
   const tendered = v === '' ? total : Number(v);
   const change = tendered - total;
@@ -298,7 +333,7 @@ function CashDialog({ total, busy, error, onClose, onPay }: { total: number; bus
   );
 }
 
-function SplitDialog({ total, busy, error, onClose, onPay }: { total: number; busy: boolean; error: string; onClose: () => void; onPay: (card: number, tendered: number) => void }) {
+export function SplitDialog({ total, busy, error, onClose, onPay }: { total: number; busy: boolean; error: string; onClose: () => void; onPay: (card: number, tendered: number) => void }) {
   const [card, setCard] = useState('');
   const [cash, setCash] = useState('');
   const c = Math.min(Number(card) || 0, total);
@@ -319,7 +354,7 @@ function SplitDialog({ total, busy, error, onClose, onPay }: { total: number; bu
   );
 }
 
-function DiscountDialog({ max, onClose, onSet }: { max: number; onClose: () => void; onSet: (d: { amount: number; reason: string } | null) => void }) {
+export function DiscountDialog({ max, onClose, onSet }: { max: number; onClose: () => void; onSet: (d: { amount: number; reason: string } | null) => void }) {
   const [amount, setAmount] = useState('');
   const [pct, setPct] = useState(false);
   const [reason, setReason] = useState('');
@@ -343,7 +378,7 @@ function DiscountDialog({ max, onClose, onSet }: { max: number; onClose: () => v
   );
 }
 
-function DoneDialog({ sale, onClose }: { sale: Sale; onClose: () => void }) {
+export function DoneDialog({ sale, onClose, closeLabel = 'بيع جديد' }: { sale: Sale; onClose: () => void; closeLabel?: string }) {
   const act = useAction();
   const print = (size: '80mm' | 'a4') => void act.run(async () => {
     const inv = sale.invoiceId ? await loadInvoiceForPrint(sale.invoiceId) : null;
@@ -361,21 +396,23 @@ function DoneDialog({ sale, onClose }: { sale: Sale; onClose: () => void }) {
         <button type="button" className="btn btn-line" disabled={!sale.invoiceId || act.busy} onClick={() => print('80mm')}><Icon name="print" size={18} /> طباعة الإيصال</button>
         <button type="button" className="btn btn-plain" disabled={!sale.invoiceId || act.busy} onClick={() => print('a4')}>فاتورة A4</button>
       </div>
-      <button type="button" className="btn btn-ink btn-block" autoFocus onClick={onClose}>بيع جديد</button>
+      <button type="button" className="btn btn-ink btn-block" autoFocus onClick={onClose}>{closeLabel}</button>
     </Dialog>
   );
 }
 
 function CollectDialog({ order, onClose, onDone, autoPrint }: { order: Order; onClose: () => void; onDone: (s: Sale) => void; autoPrint: boolean }) {
   const act = useAction();
-  const go = (method: 'cash' | 'card') => void act.run(async () => {
+  const [cash, setCash] = useState(false);
+  const go = (method: 'cash' | 'card', tendered = order.total) => void act.run(async () => {
     const o = await rpc<Order>('staff_mark_paid', { p_id: order.id, p_method: method });
     if (autoPrint && o.invoiceId) {
       const inv = await loadInvoiceForPrint(o.invoiceId);
       if (inv) printInvoice(inv);
     }
-    onDone({ order: o, change: 0, invoiceId: o.invoiceId });
+    onDone({ order: o, change: tendered - order.total, invoiceId: o.invoiceId });
   });
+  if (cash) return <CashDialog total={order.total} busy={act.busy} error={act.error} onClose={() => setCash(false)} onPay={(v) => go('cash', v)} />;
   return (
     <Dialog title={'تحصيل الطلب ' + order.number} onClose={onClose}>
       <div className="list">
@@ -384,7 +421,7 @@ function CollectDialog({ order, onClose, onDone, autoPrint }: { order: Order; on
       <div className="row total"><b>المطلوب</b><span className="big-num">{sar(order.total)}</span></div>
       <ErrorBox text={act.error} />
       <div className="paybtns" style={{ gridTemplateColumns: '1fr 1fr' }}>
-        <button type="button" style={{ background: 'var(--ink)', color: 'var(--off)' }} disabled={act.busy} onClick={() => go('cash')}>نقدي</button>
+        <button type="button" style={{ background: 'var(--ink)', color: 'var(--off)' }} disabled={act.busy} onClick={() => setCash(true)}>نقدي</button>
         <button type="button" style={{ background: 'var(--olive)', color: 'var(--off)' }} disabled={act.busy} onClick={() => go('card')}>شبكة</button>
       </div>
       <span className="small mute">{METHOD_LABEL.cash}: يُضاف لنقد ورديتك. {METHOD_LABEL.card}: من جهاز الشبكة.</span>

@@ -67,6 +67,7 @@ export function createSupabaseTransport(url: string, anonKey: string): Transport
         .channel('staff-live-' + Math.random().toString(36).slice(2))
         .on('postgres_changes', { event: '*', schema: 'public', table: 'orders' }, cb)
         .on('postgres_changes', { event: '*', schema: 'public', table: 'waiter_calls' }, cb)
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'tabs' }, cb)
         .subscribe();
       const timer = window.setInterval(cb, 20000);
       return () => {

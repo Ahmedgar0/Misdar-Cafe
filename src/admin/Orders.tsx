@@ -1,13 +1,15 @@
 import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { printInvoice } from '../components/Receipt';
 import { describeOrderLine, orderWhere, sar, tempLabel } from '../lib/format';
 import type { Order, OrderStatus, WaiterCall } from '../lib/types';
 import { useApp } from '../state';
+import { VoidDialog } from './approval';
 import { loadInvoiceForPrint } from './Pos';
 import { Dialog, ErrorBox, METHOD_LABEL, Page, dateTime, rpc, time, useAction, useData, useStaff } from './shared';
 
 const STATUS: Record<OrderStatus, string> = {
-  awaiting_payment: 'بانتظار الدفع', waiting_arrival: 'بانتظار الوصول', new: 'جديد', preparing: 'قيد التحضير',
+  awaiting_payment: 'بانتظار الدفع', waiting_arrival: 'بانتظار الوصول', held: 'بانتظار القبول', new: 'جديد', preparing: 'قيد التحضير',
   ready: 'جاهز', done: 'سُلّم', cancelled: 'ملغى', refunded: 'مسترجع',
 };
 
@@ -24,11 +26,13 @@ export function Orders() {
   const [tab, setTab] = useState<'board' | 'search' | 'items'>('board');
   const act = useAction();
   const now = useNow();
+  const [cancel, setCancel] = useState<Order | null>(null);
 
-  const set = (o: Order, status: OrderStatus) => void act.run(() => rpc('staff_set_order_status', { p_id: o.id, p_status: status })).then(() => orders.reload());
+  const set = (o: Order, status: OrderStatus) => (status === 'cancelled' ? setCancel(o) : void act.run(() => rpc('staff_set_order_status', { p_id: o.id, p_status: status })).then(() => orders.reload()));
   const list = orders.data ?? [];
   const col = (st: OrderStatus[]) => list.filter((o) => st.includes(o.status)).sort((a, b) => a.createdAt.localeCompare(b.createdAt));
   const waiting = col(['waiting_arrival', 'awaiting_payment']);
+  const held = col(['held']);
 
   return (
     <Page title="الطلبات" actions={
@@ -51,6 +55,7 @@ export function Orders() {
         </div>
       ) : null}
 
+      {tab === 'board' && held.length && can('owner', 'manager', 'cashier') ? <Link to="/admin/tables" className="panel warn" style={{ textDecoration: 'none', color: 'inherit' }}><b>طلبات طاولات بانتظار قبولك: {[...new Set(held.map((o) => o.tabName))].join('، ')}</b></Link> : null}
       {tab === 'board' ? (
         <>
           <div className="board">
@@ -84,6 +89,8 @@ export function Orders() {
           <Finished list={list.filter((o) => o.status === 'done')} />
         </>
       ) : null}
+      {cancel ? <VoidDialog title={'إلغاء الطلب ' + cancel.number} max={1} started={['preparing', 'ready', 'done'].includes(cancel.status)} onClose={() => { setCancel(null); void orders.reload(); }}
+        onConfirm={(v) => rpc('staff_cancel_order', { p_id: cancel.id, p_reason: v.reason, p_waste: v.waste, p_approval: v.approval })} /> : null}
       {tab === 'search' ? <SearchOrders /> : null}
       {tab === 'items' ? <Availability /> : null}
     </Page>
@@ -92,19 +99,21 @@ export function Orders() {
 
 function Ticket({ o, now, onSet }: { o: Order; now: number; onSet: (s: OrderStatus) => void }) {
   const { can } = useStaff();
-  const mins = Math.round((now - new Date(o.createdAt).getTime()) / 60000);
+  const mins = Math.max(0, Math.round((now - new Date(o.createdAt).getTime()) / 60000));
   const unpaid = o.paymentStatus === 'unpaid';
+  // المحلي يُسلَّم ثم يُحاسَب، والسفري يُحصَّل قبل أن يخرج
+  const mustPay = unpaid && o.kind === 'order' && o.serviceType === 'takeaway';
   return (
-    <article className={'ticket' + (mins >= 10 && o.status !== 'ready' ? ' late' : '')}>
+    <article className={'ticket' + (o.status === 'ready' ? '' : mins >= 12 ? ' vlate' : mins >= 7 ? ' late' : '')}>
       <div className="row">
         <b dir="ltr">{o.number}</b>
         <span className="row" style={{ gap: 4 }}>
           <span className={'badge' + (o.channel === 'pos' ? ' line' : '')}>{o.channel === 'pos' ? 'كاشير' : 'الموقع'}</span>
-          <span className="badge ink">{o.serviceType === 'dinein' ? (o.table ? 'طاولة ' + o.table : 'محلي') : 'سفري'}</span>
+          <span className="badge ink">{o.tabName ?? (o.serviceType === 'dinein' ? (o.table ? 'طاولة ' + o.table : 'محلي') : 'سفري')}</span>
         </span>
       </div>
       {o.lines.map((l, i) => (
-        <div className="ln" key={i}>
+        <div className="ln" key={i} style={l.voided ? { textDecoration: 'line-through', opacity: 0.5 } : undefined}>
           <b>{l.qty > 1 ? l.qty + '× ' : ''}{l.name}{l.sizeLabel ? ' · ' + l.sizeLabel : ''}{l.temp ? ' · ' + tempLabel(l.temp) : ''}</b>
           {l.choices.length ? <small>{l.choices.flatMap((c) => c.labels).join('، ')}</small> : null}
           {l.note ? <span className="note">{l.note}</span> : null}
@@ -113,13 +122,13 @@ function Ticket({ o, now, onSet }: { o: Order; now: number; onSet: (s: OrderStat
       {o.freeCup ? <div className="ln"><b>{o.freeCup.name}{o.freeCup.temp ? ' · ' + tempLabel(o.freeCup.temp) : ''}</b><small>كوب مجاني</small></div> : null}
       <div className="row small mute">
         <span>منذ {mins} د · {time(o.createdAt)}</span>
-        {unpaid ? <span className="badge warn">لم يُدفع</span> : null}
+        {mustPay ? <span className="badge warn">يُحصَّل قبل التسليم</span> : null}
       </div>
       <div className="wrap">
         {o.status === 'new' ? <button type="button" className="pill-btn on" onClick={() => onSet('preparing')}>ابدأ التحضير</button> : null}
         {o.status === 'preparing' ? <button type="button" className="pill-btn on" onClick={() => onSet('ready')}>جاهز</button> : null}
-        {o.status === 'ready' ? <button type="button" className="pill-btn on" disabled={unpaid} title={unpaid ? 'حصّل الدفع من الكاشير أولاً' : ''} onClick={() => onSet('done')}>تم التسليم</button> : null}
-        {can('owner', 'manager', 'cashier') && unpaid && o.status === 'new' ? <button type="button" className="pill-btn" onClick={() => onSet('cancelled')}>إلغاء</button> : null}
+        {o.status === 'ready' ? <button type="button" className="pill-btn on" disabled={mustPay} title={mustPay ? 'حصّل الدفع من الكاشير أولاً' : ''} onClick={() => onSet('done')}>تم التسليم</button> : null}
+        {can('owner', 'manager', 'cashier') && unpaid ? <button type="button" className="pill-btn" onClick={() => onSet('cancelled')}>إلغاء</button> : null}
       </div>
     </article>
   );
@@ -187,12 +196,14 @@ function SearchOrders() {
 
 function RefundDialog({ order, onClose, onDone }: { order: Order; onClose: () => void; onDone: () => void }) {
   const [reason, setReason] = useState('');
+  const [restock, setRestock] = useState(false);
   const sale = order.payments.filter((p) => p.kind === 'sale').sort((a, b) => b.amount - a.amount)[0]?.method ?? 'cash';
   const [method, setMethod] = useState<string>(sale);
   const act = useAction();
   return (
     <Dialog title={'استرجاع الطلب ' + order.number} onClose={onClose}>
-      <p>يصدر إشعار دائن بكامل المبلغ <b className="num">{sar(order.total)}</b>، وتُعكس أختام العميل ونقاطه، وتعود مكونات الأصناف إلى المخزون.</p>
+      <p>يصدر إشعار دائن بكامل المبلغ <b className="num">{sar(order.total)}</b>، وتُعكس أختام العميل ونقاطه.</p>
+      <label className="row small" style={{ justifyContent: 'flex-start', gap: 6 }}><input type="checkbox" checked={restock} onChange={(e) => setRestock(e.target.checked)} /> لم يُحضَّر الطلب: أعد مكوناته إلى المخزون</label>
       <div className="field"><label htmlFor="ref-reason">سبب الاسترجاع</label>
         <input id="ref-reason" className="input" value={reason} onChange={(e) => setReason(e.target.value)} placeholder="مثال: طلب خاطئ" /></div>
       <div className="stack"><span className="label">طريقة رد المبلغ</span>
@@ -205,7 +216,7 @@ function RefundDialog({ order, onClose, onDone }: { order: Order; onClose: () =>
       <ErrorBox text={act.error} />
       <button type="button" className="btn btn-ink btn-block" disabled={act.busy || !reason.trim()}
         onClick={() => void act.run(async () => {
-          const r = await rpc<{ creditNoteId: string | null }>('staff_refund', { p_id: order.id, p_reason: reason.trim(), p_method: method });
+          const r = await rpc<{ creditNoteId: string | null }>('staff_refund', { p_id: order.id, p_reason: reason.trim(), p_method: method, p_restock: restock });
           if (r.creditNoteId) {
             const inv = await loadInvoiceForPrint(r.creditNoteId);
             if (inv) printInvoice(inv);

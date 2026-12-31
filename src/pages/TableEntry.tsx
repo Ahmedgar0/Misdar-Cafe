@@ -7,7 +7,7 @@ import { useApp } from '../state';
 /** رابط رمز QR على الطاولة: /t/4. مسحه يعني طلباً محلياً على تلك الطاولة */
 export function TableEntry() {
   const { n = '' } = useParams();
-  const { setService, session, lastOrderId } = useApp();
+  const { setService, session, lastOrderId, setTab } = useApp();
   const nav = useNavigate();
   const done = useRef(false);
 
@@ -22,12 +22,15 @@ export function TableEntry() {
     if (session && lastOrderId) {
       api.getOrder(session.token, lastOrderId)
         .then((o) => (o.status === 'waiting_arrival' && o.serviceType === 'dinein' ? api.markArrived(session.token, o.id, table) : null))
-        .then((o) => nav(o ? '/order/' + o.id : '/', { replace: true }))
+        .then((o) => {
+          if (o?.tabToken) setTab({ token: o.tabToken, table });
+          nav(o?.tabToken ? '/tab/' + o.tabToken : o ? '/order/' + o.id : '/', { replace: true });
+        })
         .catch(() => nav('/', { replace: true }));
     } else {
       nav('/', { replace: true });
     }
-  }, [n, nav, setService, session, lastOrderId]);
+  }, [n, nav, setService, session, lastOrderId, setTab]);
 
   return <Loading text="جارٍ تحديد طاولتك" />;
 }

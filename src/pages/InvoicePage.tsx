@@ -21,7 +21,7 @@ export function InvoicePage() {
       {inv ? (
         <>
           <div className="row no-print" style={{ marginBottom: 16 }}>
-            <Link to="/" className="btn btn-plain">مسدار</Link>
+            <Link to="/" className="btn btn-plain">الرئيسية</Link>
             <button type="button" className="btn btn-ink" onClick={() => printInvoice(inv, 'a4')}>طباعة أو حفظ PDF</button>
           </div>
           <Receipt inv={inv} size="a4" qr={qr} />

@@ -27,6 +27,8 @@ export interface LineView {
   unit: number;
 }
 
+export const CHANNEL_LABEL: Record<string, string> = { online: 'طلبات الموقع', pos: 'بيع مباشر', table: 'حسابات الطاولات' };
+
 /** وصف سطر السلة من القائمة الحالية. يعيد null إن حُذف الصنف أو لم يعد صالحاً */
 export function describeCartLine(menu: Menu, l: CartLine): LineView | null {
   const item = menu.items.find((i) => i.id === l.itemId);

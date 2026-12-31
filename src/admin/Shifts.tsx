@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Link } from 'react-router-dom';
 import { sar } from '../lib/format';
 import type { Shift } from '../lib/types';
 import { Dialog, ErrorBox, Page, dateTime, rpc, time, useAction, useData, useStaff } from './shared';
@@ -123,6 +124,15 @@ function CloseDialog({ s, onClose, onDone }: { s: Shift; onClose: () => void; on
   const [counted, setCounted] = useState('');
   const [note, setNote] = useState('');
   const act = useAction();
+  const [open, setOpen] = useState(false);
+  const close = (handover: boolean) => void act.run(async () => {
+    try {
+      onDone(await rpc<Shift>('staff_close_shift', { p_counted: Number(counted), p_note: note, p_handover: handover }));
+    } catch (e) {
+      if (String(e instanceof Error ? e.message : e).includes('OPEN_TABS')) setOpen(true);
+      throw e;
+    }
+  });
   const diff = counted === '' ? null : Number(counted) - s.expectedCash;
   return (
     <Dialog title="إغلاق الوردية" onClose={onClose}>
@@ -135,7 +145,8 @@ function CloseDialog({ s, onClose, onDone }: { s: Shift; onClose: () => void; on
       ) : null}
       <ErrorBox text={act.error} />
       <button type="button" className="btn btn-ink btn-block" disabled={act.busy || counted === ''}
-        onClick={() => void act.run(() => rpc<Shift>('staff_close_shift', { p_counted: Number(counted), p_note: note })).then((r) => { if (r) onDone(r); })}>إغلاق الوردية</button>
+        onClick={() => close(false)}>إغلاق الوردية</button>
+      {open ? <div className="row"><Link to="/admin/tables" className="btn btn-olive">محاسبة الحسابات المفتوحة</Link><button type="button" className="btn btn-line" disabled={act.busy} onClick={() => close(true)}>تسليمها للوردية التالية</button></div> : null}
     </Dialog>
   );
 }

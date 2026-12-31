@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams } from 'react-router-dom';
 import { Loading, WaiterButton, Waves } from '../components/ui';
 import { api } from '../lib/api';
 import { PICKUP_LABEL, describeOrderLine, sar, tempLabel } from '../lib/format';
@@ -37,7 +37,8 @@ function headline(o: Order): { title: string; text: string } {
 
 export function OrderPage() {
   const { id = '' } = useParams();
-  const { session, refreshMe, menu } = useApp();
+  const { session, refreshMe, menu, setTab } = useApp();
+  const nav = useNavigate();
   const [order, setOrder] = useState<Order | null>(null);
   const [error, setError] = useState('');
   const [table, setTable] = useState('');
@@ -75,7 +76,13 @@ export function OrderPage() {
   const arrive = async () => {
     setBusy(true);
     try {
-      setOrder(await api.markArrived(session.token, order.id, needTable ? tableNo : null));
+      const o = await api.markArrived(session.token, order.id, needTable ? tableNo : null);
+      if (o.tabToken) {
+        setTab({ token: o.tabToken, table: o.table });
+        nav('/tab/' + o.tabToken, { replace: true });
+        return;
+      }
+      setOrder(o);
       setError('');
     } catch (e) {
       setError(errorText(e));

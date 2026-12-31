@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom';
 import { sar } from '../lib/format';
-import type { Shift } from '../lib/types';
+import type { Alerts, Shift } from '../lib/types';
 import { ErrorBox, Page, rpc, useData, useStaff } from './shared';
 
 interface Dash {
@@ -23,6 +23,7 @@ interface Dash {
 export function Dashboard() {
   const { me, can } = useStaff();
   const { data: d, error } = useData(() => rpc<Dash>('staff_dashboard'), [], true);
+  const { data: a } = useData(() => rpc<Alerts>('staff_alerts'), [], true);
   const greet = new Date().getHours() < 12 ? 'صباح الخير' : 'مساء الخير';
 
   return (
@@ -35,6 +36,18 @@ export function Dashboard() {
               <b style={{ fontSize: 18 }}>{d.waiterCalls === 1 ? 'نداء نادل واحد بانتظار الخدمة' : `${d.waiterCalls} نداءات نادل بانتظار الخدمة`}</b>
               <span className="soft">افتح الطلبات لتعليمها بعد الخدمة</span>
             </Link>
+          ) : null}
+
+          {a && a.pending + a.bills > 0 && can('owner', 'manager', 'cashier') ? (
+            <Link to="/admin/tables" className="panel warn" style={{ textDecoration: 'none', color: 'inherit' }}>
+              <b style={{ fontSize: 18 }}>{[a.pending ? `طاولات بانتظار القبول: ${a.pending}` : '', a.bills ? `طاولات تطلب الحساب: ${a.bills}` : ''].filter(Boolean).join(' · ')}</b>
+            </Link>
+          ) : null}
+          {a?.salesYear != null && a.salesYear >= 150000 && !d.zatca?.vatEnabled ? (
+            <div className={'panel ' + (a.salesYear >= 337500 ? 'bad' : 'warn')}>
+              <b>{a.salesYear >= 375000 ? 'تجاوزت حد التسجيل الإلزامي في ضريبة القيمة المضافة' : a.salesYear >= 187500 ? 'بلغت حد التسجيل الاختياري في ضريبة القيمة المضافة' : 'تقترب من حد التسجيل الاختياري في ضريبة القيمة المضافة'}</b>
+              <span className="small">مبيعات آخر 12 شهراً {sar(a.salesYear)}. الحد الاختياري 187,500 ر.س والإلزامي 375,000 ر.س. راجع محاسبك أو الهيئة.</span>
+            </div>
           ) : null}
 
           <div className="grid">
@@ -50,8 +63,12 @@ export function Dashboard() {
             <Link to="/admin/orders" className="stat"><span className="label">طلبات قيد التنفيذ</span><span className="value">{d.activeOrders}</span>
               <span className="sub">{d.waitingArrival ? `${d.waitingArrival} بانتظار وصول العميل` : 'لا أحد بانتظار الوصول'}</span></Link>
             {can('owner', 'manager', 'cashier') ? (
-              <Link to="/admin/pos" className="stat"><span className="label">بانتظار الدفع عند الكاشير</span><span className="value">{d.unpaidCashier}</span>
-                <span className="sub">طلبات من الموقع لم تُحصَّل</span></Link>
+              <Link to="/admin/tables" className="stat"><span className="label">حسابات مفتوحة</span><span className="value">{a?.openTabs ?? 0}</span>
+                <span className="sub">بمجموع {sar(a?.openTotal ?? 0)}{a?.unpaidOrders ? ` · سفري لم يُحصَّل: ${a.unpaidOrders}` : ''}</span></Link>
+            ) : null}
+            {a?.uncollected && a.voids ? (
+              <Link to="/admin/reports" className="stat"><span className="label">إلغاءات اليوم</span><span className="value">{sar(a.voids.total)}</span>
+                <span className="sub">عدد العمليات {a.voids.count} · لم يُحصَّل {sar(a.uncollected.total)}</span></Link>
             ) : null}
           </div>
 

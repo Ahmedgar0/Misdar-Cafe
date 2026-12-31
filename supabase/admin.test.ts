@@ -42,6 +42,7 @@ beforeAll(async () => {
   await db.exec(readFileSync(new URL('./002_admin_pos.sql', import.meta.url), 'utf8'));
   // تشغيل الترحيل مرتين يجب ألا يكسر شيئاً
   await db.exec(readFileSync(new URL('./002_admin_pos.sql', import.meta.url), 'utf8'));
+  for (let i = 0; i < 2; i++) await db.exec(readFileSync(new URL('./003_open_tabs.sql', import.meta.url), 'utf8'));
   for (const r of (await db.query<{ id: string; name: string }>('select id, name from items')).rows) ids[r.name] = r.id;
   await as('owner');
   await rpc('staff_add_member', 'MANAGER@misdar.test', 'سارة', 'manager');
@@ -126,17 +127,20 @@ describe('الكاشير والورديات', () => {
     await rpc('staff_close_shift', 5, '');
   });
 
-  it('طلب من الموقع يُدفع عند الكاشير: الشبكة دون وردية، والنقد يحتاج وردية', async () => {
+  it('طلب سفري من الموقع يُدفع عند الكاشير: كل تحصيل يحتاج وردية', async () => {
     const s = await rpc('login_with_phone', '0522222222', '1234');
     await as(null);
-    const o = await rpc('place_order', s.token, JSON.stringify({ lines: [line('لاتيه')], service: { type: 'dinein', table: 3 }, payMethod: 'cashier', usePoints: false, freeCup: null }));
+    const o = await rpc('place_order', s.token, JSON.stringify({ lines: [line('لاتيه')], service: { type: 'takeaway', table: null }, payMethod: 'cashier', usePoints: false, freeCup: null }));
     expect([o.channel, o.invoiceId]).toEqual(['online', null]);
     await as('barista');
     await expect(rpc('staff_set_order_status', o.id, 'done')).rejects.toThrow('UNPAID');
     await expect(rpc('staff_mark_paid', o.id, 'cash')).rejects.toThrow('FORBIDDEN');
     await as('owner');
     await expect(rpc('staff_mark_paid', o.id, 'cash')).rejects.toThrow('NO_SHIFT');
+    await expect(rpc('staff_mark_paid', o.id, 'card')).rejects.toThrow('NO_SHIFT');
+    await rpc('staff_open_shift', 0);
     const paid = await rpc('staff_mark_paid', o.id, 'card');
+    await rpc('staff_close_shift', 0, '');
     expect(paid.paymentStatus).toBe('paid');
     expect(paid.invoiceId).toBeTruthy();
     await as('barista');
@@ -157,7 +161,7 @@ describe('الكاشير والورديات', () => {
     expect(await rpc('staff_current_shift')).toBeNull();
     await as('manager');
     const all = await rpc<any[]>('staff_shifts', 10);
-    expect(all.length).toBe(2);
+    expect(all.length).toBe(3);
   });
 });
 
@@ -178,7 +182,7 @@ describe('الاسترجاع وإشعار الدائن', () => {
     await expect(rpc('staff_refund', r.order.id, 'خطأ', null)).rejects.toThrow('FORBIDDEN');
     await as('owner');
     await expect(rpc('staff_refund', r.order.id, '', null)).rejects.toThrow('REASON');
-    const ref = await rpc('staff_refund', r.order.id, 'طلب خاطئ', null);
+    const ref = await rpc('staff_refund', r.order.id, 'طلب خاطئ', null, true);
     expect(ref.order.status).toBe('refunded');
     expect(await stock()).toBe(1000);
     expect(await one(`select stamps, points from customers where phone = '+966533333333'`)).toEqual({ stamps: 0, points: 0 });

@@ -7,7 +7,7 @@ import { errorText } from '../lib/pricing';
 import type { Order } from '../lib/types';
 import { useApp } from '../state';
 
-const PK = import.meta.env.VITE_MOYASAR_PUBLISHABLE_KEY as string | undefined;
+export const PK = import.meta.env.VITE_MOYASAR_PUBLISHABLE_KEY as string | undefined;
 const METHODS = ((import.meta.env.VITE_MOYASAR_METHODS as string | undefined) || 'creditcard')
   .split(',').map((m) => m.trim()).filter(Boolean);
 
@@ -41,7 +41,7 @@ export function Pay() {
           element: '.mysr-form',
           amount: Math.round(order.total * 100),
           currency: 'SAR',
-          description: 'طلب مسدار ' + order.number,
+          description: 'طلب بن 249 ' + order.number,
           publishable_api_key: PK,
           callback_url: window.location.origin + '/pay/return?order=' + order.id,
           methods: METHODS,
@@ -49,7 +49,7 @@ export function Pay() {
           metadata: { order_id: order.id },
           language: 'ar',
           ...(METHODS.includes('applepay')
-            ? { apple_pay: { country: 'SA', label: 'مسدار', validate_merchant_url: 'https://api.moyasar.com/v1/applepay/initiate' } }
+            ? { apple_pay: { country: 'SA', label: 'BUNN 249', validate_merchant_url: 'https://api.moyasar.com/v1/applepay/initiate' } }
             : {}),
         });
       } catch {

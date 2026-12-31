@@ -1,7 +1,7 @@
 // طبقة البيانات: كل العمليات دوال في قاعدة البيانات (RPC) تُستدعى بالطريقة نفسها في الإنتاج والوضع التجريبي.
 // الإنتاج: Supabase. الوضع التجريبي: قاعدة Postgres نفسها (PGlite) داخل المتصفح بالملفين ذاتهما.
 import { OrderError } from './pricing';
-import type { LedgerEntry, Loyalty, Menu, Order, OrderInput, Invoice, Session, StaffMe } from './types';
+import type { GuestTab, LedgerEntry, Loyalty, Menu, Order, OrderInput, CartLine, Invoice, Session, StaffMe } from './types';
 
 export interface Transport {
   mode: 'demo' | 'supabase';
@@ -39,12 +39,24 @@ export const api = {
 
   // ─── العميل ───
   getMenu: () => anon<Menu>('get_menu'),
-  login: (phone: string, code: string) => anon<Session>('login_with_phone', { p_phone: phone, p_code: code }),
+  loginMode: () => anon<'test' | 'sms'>('login_mode'),
+  sendCode: async (phone: string) => (await t()).fn<{ ok: true }>('send-code', { phone }),
+  login: async (phone: string, code: string) => {
+    const r = await anon<Session & { error?: string }>('login_with_phone', { p_phone: phone, p_code: code });
+    if (r.error) throw new OrderError(r.error);
+    return r;
+  },
   me: (token: string) => anon<{ loyalty: Loyalty; history: LedgerEntry[] }>('customer_me', { p_token: token }),
   placeOrder: (token: string, input: OrderInput) => anon<Order>('place_order', { p_token: token, p_input: input }),
   getOrder: (token: string, id: string) => anon<Order>('get_order', { p_token: token, p_id: id }),
   myOrders: (token: string) => anon<Order[]>('my_orders', { p_token: token }),
   markArrived: (token: string, id: string, table: number | null) => anon<Order>('mark_arrived', { p_token: token, p_id: id, p_table: table }),
+  // ─── حساب الطاولة: دون تسجيل دخول ───
+  placeTableOrder: (table: number, lines: Omit<CartLine, 'key'>[], token: string | null) =>
+    anon<GuestTab>('place_table_order', { p_table: table, p_lines: lines, p_token: token }),
+  getTab: (tab: string) => anon<GuestTab>('get_tab', { p_tab: tab }),
+  requestBill: (tab: string) => anon<GuestTab>('request_bill', { p_tab: tab }),
+  linkTab: (tab: string, token: string) => anon<GuestTab>('link_tab', { p_tab: tab, p_token: token }),
   callWaiter: (table: number) => anon<void>('call_waiter', { p_table: table }),
   getInvoice: (id: string) => anon<Invoice | null>('get_invoice', { p_id: id }),
   confirmPayment: async (token: string, orderId: string, paymentId: string) => (await t()).confirmPayment(token, orderId, paymentId),

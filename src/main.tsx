@@ -11,6 +11,7 @@ import { MenuPage } from './pages/MenuPage';
 import { OrderPage } from './pages/OrderPage';
 import { Pay, PayReturn } from './pages/Pay';
 import { Rewards } from './pages/Rewards';
+import { TabPage } from './pages/TabPage';
 import { TableEntry } from './pages/TableEntry';
 import { AppProvider } from './state';
 import './styles.css';
@@ -32,6 +33,7 @@ createRoot(document.getElementById('root')!).render(
             <Route path="/pay/return" element={<PayReturn />} />
             <Route path="/pay/:id" element={<Pay />} />
             <Route path="/order/:id" element={<OrderPage />} />
+            <Route path="/tab/:token" element={<TabPage />} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Route>
         </Routes>

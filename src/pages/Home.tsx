@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { ItemSheet } from '../components/ItemSheet';
+import { Logo } from '../components/Logo';
 import { ServiceSheet } from '../components/ServiceSheet';
 import { Icon, ServiceBar, StampRow, WaiterButton, Waves } from '../components/ui';
 import { api } from '../lib/api';
@@ -9,7 +10,7 @@ import type { Item, Order } from '../lib/types';
 import { useApp } from '../state';
 
 export function Home() {
-  const { menu, session, loyalty, service, addLines } = useApp();
+  const { menu, session, loyalty, service, addLines, tab } = useApp();
   const nav = useNavigate();
   const [svcOpen, setSvcOpen] = useState(false);
   const [open, setOpen] = useState<Item | null>(null);
@@ -43,10 +44,7 @@ export function Home() {
   return (
     <div className="screen">
       <div className="row">
-        <div>
-          <div className="wordmark">مسدار</div>
-          <div dir="ltr" className="wordmark-sub ltr">MISDAR CAFE</div>
-        </div>
+        <span style={{ color: 'var(--olive)', display: 'flex' }}><Logo height={54} /></span>
         {session && loyalty ? (
           <Link to="/rewards" className="btn btn-plain" style={{ background: 'var(--surf)', minHeight: 44 }}><span className="num">{loyalty.points}</span> نقطة</Link>
         ) : (
@@ -56,6 +54,12 @@ export function Home() {
 
       <ServiceBar onOpen={() => setSvcOpen(true)} />
       {service.type === 'dinein' ? <WaiterButton table={service.table} /> : null}
+      {tab ? (
+        <Link to={'/tab/' + tab.token} className="card-sage row" style={{ textDecoration: 'none', color: 'inherit' }}>
+          <span><b>حساب طاولتك مفتوح</b><br /><span className="small" style={{ color: 'var(--sage-ink)' }}>تابع طلباتك أو اطلب الحساب</span></span>
+          <span className="action">عرض</span>
+        </Link>
+      ) : null}
 
       <div className="hero">
         <Waves />

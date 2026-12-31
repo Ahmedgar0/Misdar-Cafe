@@ -27,16 +27,17 @@ beforeAll(async () => {
   await db.exec(readFileSync(new URL('./schema.sql', import.meta.url), 'utf8'));
   await db.exec(`insert into staff values ('00000000-0000-0000-0000-000000000001')`);
   await db.exec(readFileSync(new URL('./002_admin_pos.sql', import.meta.url), 'utf8'));
+  await db.exec(readFileSync(new URL('./003_open_tabs.sql', import.meta.url), 'utf8'));
+  await db.exec(`select set_config('test.uid', '00000000-0000-0000-0000-000000000001', false); select staff_open_shift(0); select set_config('test.uid', '', false);`);
   const items = await db.query<{ id: string; name: string }>('select id, name from items');
   for (const r of items.rows) ids[r.name] = r.id;
   const groups = await db.query<{ id: string; name: string }>('select id, name from option_groups');
   for (const r of groups.rows) ids['g:' + r.name] = r.id;
 });
 
-const table4 = { type: 'dinein', table: 4, later: false, pickup: 'now' };
 const remote = { type: 'takeaway', table: null, later: false, pickup: 'now' };
 const line = (name: string, sizeIndex = 0, extra = {}) => ({ itemId: ids[name], sizeIndex, temp: null, choices: [], note: '', qty: 1, ...extra });
-const input = (over: object) => JSON.stringify({ lines: [], service: table4, payMethod: 'cashier', usePoints: false, freeCup: null, ...over });
+const input = (over: object) => JSON.stringify({ lines: [], service: remote, payMethod: 'cashier', usePoints: false, freeCup: null, ...over });
 
 async function login(phone: string): Promise<string> {
   return (await rpc<{ token: string }>('login_with_phone', phone, '1234')).token;
@@ -60,7 +61,7 @@ describe('schema.sql', () => {
     const t = await login('0500000001');
     const o = await rpc('place_order', t, input({ lines: [line('كابتشينو', 1), line('لقيمات', 1)] }));
     expect(Number(o.total)).toBe(19);
-    expect(o.status).toBe('new');
+    expect(o.status).toBe('waiting_arrival');
     expect(await loyalty(t)).toEqual({ stamps: 0, points: 0 });
     await asStaff(true);
     await expect(rpc('staff_set_order_status', o.id, 'done')).rejects.toThrow('UNPAID');

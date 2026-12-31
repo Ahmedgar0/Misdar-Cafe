@@ -1,6 +1,6 @@
 import { useState } from 'react';
-import { sar } from '../lib/format';
-import { ErrorBox, METHOD_LABEL, Page, download, riyadhDate, rpc, toCsv, useData } from './shared';
+import { CHANNEL_LABEL, sar } from '../lib/format';
+import { ErrorBox, METHOD_LABEL, Page, dateTime, download, riyadhDate, rpc, toCsv, useData } from './shared';
 
 interface Report {
   summary: { invoices: number; creditNotes: number; gross: number; discounts: number; refunds: number; net: number; netEx: number; vat: number; avgTicket: number };
@@ -65,7 +65,7 @@ export function Reports() {
               <h2>طرق الدفع</h2>
               <HBars rows={d.byMethod.map((m) => ({ label: METHOD_LABEL[m.method] ?? m.method, value: m.sales, note: m.refunds ? `مسترجع ${sar(m.refunds)}` : '' }))} />
               <h2>القنوات</h2>
-              <HBars rows={d.byChannel.map((c) => ({ label: c.channel === 'pos' ? 'الكاشير' : 'الموقع', value: c.total, note: `${c.orders} طلب` }))} />
+              <HBars rows={d.byChannel.map((c) => ({ label: CHANNEL_LABEL[c.channel] ?? c.channel, value: c.total, note: `${c.orders} طلب` }))} />
             </div>
             <div className="panel">
               <h2>الأكثر مبيعاً</h2>
@@ -94,6 +94,7 @@ export function Reports() {
           </div>
         </>
       ) : null}
+      <AuditLog from={from} to={to} />
     </Page>
   );
 }
@@ -123,6 +124,35 @@ function HBars({ rows }: { rows: { label: string; value: number; note: string }[
           <span className="num">{sar(r.value)}{r.note ? <span className="small mute"> · {r.note}</span> : null}</span>
         </div>
       ))}
+    </div>
+  );
+}
+
+interface Entry { id: number; at: string; action: string; amount: number; detail: string; by: string | null; approvedBy: string | null; tab: string | null }
+const ACTION: Record<string, [string, string]> = {
+  void: ['إلغاء بعد التحضير', 'bad'], cancel: ['إلغاء قبل التحضير', 'line'], discount: ['خصم', 'warn'], refund: ['استرجاع', 'bad'],
+  uncollected: ['لم يُحصَّل', 'bad'], move: ['نقل حساب', 'line'], reject: ['رفض طلب', 'line'], handover: ['تسليم حسابات', 'warn'],
+};
+
+/** سجل العمليات: من ألغى ومن خصم ومن وافق */
+function AuditLog({ from, to }: { from: string; to: string }) {
+  const r = useData(() => rpc<Entry[]>('staff_audit', { p_from: from, p_to: to }), [from, to]);
+  const list = r.data ?? [];
+  return (
+    <div className="panel">
+      <h2>سجل العمليات</h2>
+      <ErrorBox text={r.error} />
+      {r.loaded && !list.length ? <p className="mute">لا إلغاءات ولا خصومات في هذه الفترة.</p> : (
+        <div className="scroll-x" style={{ border: 0 }}>
+          <table className="tbl">
+            <thead><tr><th>الوقت</th><th>العملية</th><th>التفاصيل</th><th>المبلغ</th><th>الموظف</th><th>وافق</th></tr></thead>
+            <tbody>{list.map((e) => (
+              <tr key={e.id}><td>{dateTime(e.at)}</td><td><span className={'badge ' + (ACTION[e.action]?.[1] ?? '')}>{ACTION[e.action]?.[0] ?? e.action}</span></td>
+                <td>{e.tab && !e.detail.includes(e.tab) ? e.tab + ' · ' : ''}{e.detail}</td><td className="num">{sar(e.amount)}</td><td>{e.by ?? '—'}</td><td>{e.approvedBy ?? '—'}</td></tr>
+            ))}</tbody>
+          </table>
+        </div>
+      )}
     </div>
   );
 }

@@ -2,6 +2,7 @@
 // فيطابق كل منطق الأسعار والمكافآت والفواتير ما يجري في الإنتاج. البيانات تُحفظ في هذا المتصفح فقط.
 import schema from '../../supabase/schema.sql?raw';
 import migration from '../../supabase/002_admin_pos.sql?raw';
+import openTabs from '../../supabase/003_open_tabs.sql?raw';
 import type { Transport } from './api';
 import { OrderError } from './pricing';
 import type { Order, StaffMe } from './types';
@@ -46,7 +47,11 @@ export async function createDemoTransport(): Promise<Transport> {
   // التهيئة الأولى داخل معاملة واحدة، فلو فُتح تبويبان معاً لا تُنفَّذ مرتين
   await db.transaction(async (tx) => {
     const ready = await tx.query<{ ok: boolean }>(`select to_regclass('public.invoices') is not null as ok`);
-    if (ready.rows[0].ok) return;
+    if (ready.rows[0].ok) {
+      const upgraded = await tx.query<{ ok: boolean }>(`select to_regclass('public.tabs') is not null as ok`);
+      if (!upgraded.rows[0].ok) await tx.exec(openTabs);
+      return;
+    }
     await tx.exec(BOOT);
     for (const a of ACCOUNTS) await tx.query('insert into auth.users values ($1, $2) on conflict do nothing', [a.id, a.email]);
     await tx.exec(schema);
@@ -56,6 +61,8 @@ export async function createDemoTransport(): Promise<Transport> {
     await tx.query(`update staff set name = 'المالك' where user_id = $1`, [ACCOUNTS[0].id]);
     for (const a of ACCOUNTS.slice(1)) await tx.query('select staff_add_member($1, $2, $3)', [a.email, a.name, a.role]);
     await tx.exec(SEED(ACCOUNTS[0].id));
+    await tx.exec(openTabs);
+    await tx.query('select staff_set_pin($1)', ['1234']);
   });
 
   let staffId: string | null = (() => { try { return localStorage.getItem(STAFF_KEY); } catch { return null; } })();
@@ -89,7 +96,7 @@ export async function createDemoTransport(): Promise<Transport> {
 
     async rpc<T>(fn: string, args: Record<string, unknown>, asStaff: boolean) {
       const out = await call<T>(fn, args, asStaff ? staffId : null);
-      if (!/^(get_|staff_me|staff_dashboard|staff_report|staff_current|staff_shifts|staff_orders|staff_find|staff_invoices|staff_customers|staff_customer_detail|staff_ingredients|staff_recipes|staff_stock_moves|staff_list|staff_zatca|staff_waiter|customer_me|my_orders)/.test(fn)) notify();
+      if (!/^(get_|staff_me|staff_dashboard|staff_report|staff_current|staff_shifts|staff_orders|staff_find|staff_invoices|staff_customers|staff_customer_detail|staff_ingredients|staff_recipes|staff_stock_moves|staff_list|staff_zatca|staff_waiter|staff_tabs|staff_alerts|staff_audit|login_mode|customer_me|my_orders)/.test(fn)) notify();
       return out;
     },
 

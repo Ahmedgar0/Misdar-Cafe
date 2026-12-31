@@ -33,7 +33,7 @@ export default handle(async (req) => {
         if (!/^3\d{13}3$/.test(vat)) throw new HttpError(400, 'VAT_NUMBER');
         const result = await onboard(sb, {
           environment: env, otp, vatNumber: vat,
-          orgName: String(body.orgName || 'Misdar Cafe').slice(0, 64),
+          orgName: String(body.orgName || 'Bunn 249').slice(0, 64),
           branchName: String(body.branchName || 'Main Branch').slice(0, 64),
           industry: String(body.industry || 'Food and Beverage').slice(0, 64),
           location: String(body.location || 'Riyadh').slice(0, 64),

@@ -1,3 +1,4 @@
+import { Logo } from '../components/Logo';
 import { Link } from 'react-router-dom';
 import { StampRow, Waves } from '../components/ui';
 import { sar, stampMessage, timeAgo } from '../lib/format';
@@ -35,7 +36,7 @@ export function Rewards() {
         <Waves stroke="#2B2E27" />
         <div className="inner" style={{ gap: 18 }}>
           <div className="row">
-            <span style={{ fontFamily: 'var(--display)', fontSize: 26, fontWeight: 700 }}>مسدار</span>
+            <Logo height={34} dark />
             <span className="small soft">بطاقة القهوة</span>
           </div>
           <StampRow stamps={loyalty?.stamps ?? 0} need={s.stampsForFree} tone="ink" />

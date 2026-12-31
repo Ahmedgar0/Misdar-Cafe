@@ -1,5 +1,6 @@
 import { useEffect, useState, type FormEvent, type ReactElement } from 'react';
 import { Link, NavLink, Navigate, Route, Routes, useLocation } from 'react-router-dom';
+import { Logo } from '../components/Logo';
 import { PrintHost } from '../components/Receipt';
 import { Icon, Loading } from '../components/ui';
 import { api } from '../lib/api';
@@ -15,9 +16,11 @@ import { Pos } from './Pos';
 import { Reports } from './Reports';
 import { SettingsPage } from './Settings';
 import { Shifts } from './Shifts';
+import { Tables } from './Tables';
+import { useAlerts } from './alerts';
 import { StaffPage } from './Staff';
 import { Zatca } from './Zatca';
-import { ROLE_LABEL, StaffProvider, rpc } from './shared';
+import { ROLE_LABEL, StaffProvider } from './shared';
 
 type IconName = Parameters<typeof Icon>[0]['name'];
 interface Section { path: string; label: string; icon: IconName; roles: Role[]; el: ReactElement }
@@ -26,6 +29,7 @@ const ALL: Role[] = ['owner', 'manager', 'cashier', 'barista'];
 const SECTIONS: Section[] = [
   { path: '', label: 'الرئيسية', icon: 'grid', roles: ALL, el: <Dashboard /> },
   { path: 'pos', label: 'الكاشير', icon: 'pos', roles: ['owner', 'manager', 'cashier'], el: <Pos /> },
+  { path: 'tables', label: 'الطاولات', icon: 'table', roles: ['owner', 'manager', 'cashier'], el: <Tables /> },
   { path: 'orders', label: 'الطلبات', icon: 'list', roles: ALL, el: <Orders /> },
   { path: 'invoices', label: 'الفواتير', icon: 'receipt', roles: ['owner', 'manager', 'cashier'], el: <Invoices /> },
   { path: 'shifts', label: 'الورديات والصندوق', icon: 'clock', roles: ['owner', 'manager', 'cashier'], el: <Shifts /> },
@@ -40,19 +44,13 @@ const SECTIONS: Section[] = [
 
 export function AdminApp() {
   const [me, setMe] = useState<StaffMe | null | undefined>(undefined);
-  const [counts, setCounts] = useState<{ active: number; calls: number }>({ active: 0, calls: 0 });
   const [open, setOpen] = useState(false);
   const loc = useLocation();
 
   useEffect(() => { api.staff.session().then(setMe).catch(() => setMe(null)); }, []);
   useEffect(() => setOpen(false), [loc.pathname]);
-  useEffect(() => {
-    if (!me) return;
-    const load = () => rpc<{ activeOrders: number; waiterCalls: number }>('staff_dashboard')
-      .then((d) => setCounts({ active: d.activeOrders, calls: d.waiterCalls })).catch(() => {});
-    void load();
-    return api.staff.subscribe(load);
-  }, [me]);
+  const { alerts, sound, setSound } = useAlerts(me);
+  const attention = (alerts?.pending ?? 0) + (alerts?.bills ?? 0);
 
   if (me === undefined) return <Loading />;
   if (!me) return <StaffLogin onDone={setMe} />;
@@ -65,20 +63,22 @@ export function AdminApp() {
     <StaffProvider value={{ me, can, logout }}>
       <div className="adm">
         <div className="adm-top no-print">
-          <span className="wordmark">مسدار</span>
+          <span className="wordmark"><Logo height={32} dark /></span>
           <button type="button" className="icon-btn" style={{ color: 'var(--off)', borderColor: '#3a3d35' }} aria-label="القائمة" aria-expanded={open} onClick={() => setOpen(!open)}><Icon name="menu" /></button>
         </div>
         <nav className={'adm-side no-print' + (open ? ' open' : '')} aria-label="أقسام لوحة التحكم">
-          <div className="brand"><span className="wordmark">مسدار</span><span className="small">لوحة التحكم</span></div>
+          <div className="brand"><span className="wordmark"><Logo height={36} dark /></span><span className="small">لوحة التحكم</span></div>
           {sections.map((s) => (
             <NavLink key={s.path} to={'/admin' + (s.path ? '/' + s.path : '')} end={!s.path}>
               <Icon name={s.icon} size={20} />{s.label}
-              {s.path === 'orders' && counts.active > 0 ? <span className="count">{counts.active}</span> : null}
-              {s.path === '' && counts.calls > 0 ? <span className="count" title="نداءات النادل">{counts.calls}</span> : null}
+              {s.path === 'orders' && (alerts?.newOrders ?? 0) > 0 ? <span className="count" title="طلبات جديدة">{alerts!.newOrders}</span> : null}
+              {s.path === 'tables' && attention > 0 ? <span className="count" title="تحتاج قبولاً أو تطلب الحساب">{attention}</span> : null}
+              {s.path === '' && (alerts?.calls ?? 0) > 0 ? <span className="count" title="نداءات النادل">{alerts!.calls}</span> : null}
             </NavLink>
           ))}
           <div className="who">
             <span><b style={{ color: 'var(--off)' }}>{me.name || me.email}</b><br />{ROLE_LABEL[me.role]}{api.mode === 'demo' ? ' · وضع تجريبي' : ''}</span>
+            <button type="button" aria-pressed={sound} onClick={() => setSound(!sound)}>{sound ? 'التنبيه الصوتي: مفعّل' : 'التنبيه الصوتي: موقوف'}</button>
             <Link to="/" style={{ minHeight: 36, padding: 0 }}>موقع العملاء</Link>
             <button type="button" onClick={logout}>تسجيل الخروج</button>
           </div>
@@ -117,7 +117,7 @@ function StaffLogin({ onDone }: { onDone: (m: StaffMe) => void }) {
 
   return (
     <form className="admin login-box" onSubmit={submit}>
-      <span className="wordmark">مسدار</span>
+      <span className="wordmark"><Logo height={52} /></span>
       <h1 className="title">دخول الموظفين</h1>
       {accounts.length ? (
         <div className="panel sage">

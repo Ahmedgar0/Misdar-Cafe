@@ -18,7 +18,7 @@ export function Waves({ stroke = '#475636', className = 'waves' }: { stroke?: st
 }
 
 type IconName = 'home' | 'cup' | 'star' | 'bag' | 'plus' | 'close' | 'pin' | 'bell' | 'bean' | 'hot' | 'cold' | 'back'
-  | 'chart' | 'receipt' | 'users' | 'box' | 'gear' | 'clock' | 'pos' | 'list' | 'shield' | 'menu' | 'print' | 'grid';
+  | 'chart' | 'receipt' | 'users' | 'box' | 'gear' | 'clock' | 'pos' | 'list' | 'shield' | 'menu' | 'print' | 'grid' | 'table';
 const PATHS: Record<IconName, ReactNode> = {
   home: <path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6h-6v6H5a1 1 0 0 1-1-1v-8z" />,
   cup: <path d="M5 9h11v6a4 4 0 0 1-4 4H9a4 4 0 0 1-4-4V9zM16 10h1.5a2.5 2.5 0 0 1 0 5H16M8 3v3M12 3v3" />,
@@ -43,6 +43,7 @@ const PATHS: Record<IconName, ReactNode> = {
   shield: <path d="M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6l8-3zM9 12l2 2 4-4" />,
   menu: <path d="M4 7h16M4 12h16M4 17h16" />,
   print: <path d="M7 9V3h10v6M7 17H4v-7h16v7h-3M7 14h10v7H7z" />,
+  table: <path d="M3 8h18M5 8v11M19 8v11M8 8l1-4h6l1 4" />,
   grid: <path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z" />,
 };
 

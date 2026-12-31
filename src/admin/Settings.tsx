@@ -1,9 +1,11 @@
 import QRCode from 'qrcode';
 import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { Logo } from '../components/Logo';
+import { api } from '../lib/api';
 import type { Settings } from '../lib/types';
 import { useApp } from '../state';
-import { ErrorBox, Page, rpc, useAction, useStaff } from './shared';
+import { ErrorBox, Page, ok, rpc, useAction, useStaff } from './shared';
 
 export function SettingsPage() {
   const { menu, reloadMenu } = useApp();
@@ -21,6 +23,7 @@ export function SettingsPage() {
     if (!(s.stampsForFree >= 1) || !(s.pointsPerRiyalDiscount >= 1) || s.stampMin < 0 || s.pointsPerRiyal < 0) { act.setError('تحقق من القيم: يجب أن تكون أرقاماً موجبة.'); return; }
     void act.run(async () => {
       await rpc('staff_save_settings', { p: s });
+      await rpc('staff_save_service', { p: { tableCount: s.tableCount, payFirst: s.payFirst, approveFirst: s.approveFirst } });
       await reloadMenu();
       setMsg('حُفظت الإعدادات.');
     });
@@ -33,6 +36,14 @@ export function SettingsPage() {
       <ErrorBox text={act.error} />
       {msg ? <div className="notice" role="status">{msg}</div> : null}
       <div className="grid-2">
+        <div className="panel">
+          <h2>خدمة الطاولات</h2>
+          <div className="field"><label htmlFor="sv-count">عدد الطاولات</label><input id="sv-count" className="input num" style={{ maxWidth: 120 }} type="number" min={1} max={200} value={s.tableCount} onChange={num('tableCount')} /></div>
+          <label className="row" style={{ justifyContent: 'flex-start', gap: 8 }}><input type="checkbox" checked={s.approveFirst} onChange={(e) => set({ approveFirst: e.target.checked })} /> أول طلب من كل طاولة ينتظر قبول الكاشير</label>
+          <label className="row" style={{ justifyContent: 'flex-start', gap: 8 }}><input type="checkbox" checked={s.payFirst} onChange={(e) => set({ payFirst: e.target.checked })} /> <b>الدفع أولاً (ليالي المباريات والازدحام)</b></label>
+          <span className="small mute">{s.payFirst ? 'طلبات الطاولات الجديدة لا تصل للباريستا قبل التحصيل. الحسابات المفتوحة الآن تكمل كما هي.' : 'المعتاد: يطلب الزبون أولاً ويدفع مرة واحدة عند المغادرة.'}</span>
+        </div>
+        <PinPanel />
         <div className="panel">
           <h2>بيانات المنشأة</h2>
           {!owner ? <span className="small mute">يعدّلها المالك فقط.</span> : null}
@@ -90,18 +101,63 @@ export function SettingsPage() {
           <span className="small mute">الطباعة على طابعة حرارية 80 مم. لطباعة بلا نافذة تأكيد على جهاز الكاشير شغّل Chrome بخيار ‎--kiosk-printing‎ (التفاصيل في دليل التشغيل).</span>
         </div>
       </div>
-      <TableCodes />
+      {owner ? <LoginPanel /> : null}
+      <TableCodes count={s.tableCount} />
     </Page>
   );
 }
 
-function TableCodes() {
-  const [tables, setTables] = useState(10);
+/** رمز المدير: يوافق به على الإلغاء والخصم من جهاز الكاشير */
+function PinPanel() {
+  const [pin, setPin] = useState('');
+  const [saved, setSaved] = useState(false);
+  const act = useAction();
+  return (
+    <div className="panel">
+      <h2>رمز الموافقة الخاص بك</h2>
+      <p className="small mute">تُدخله على جهاز الكاشير لتوافق على إلغاء صنف بعد تحضيره، أو خصم، أو إغلاق حساب دون تحصيل. من 4 إلى 6 أرقام. لا تعطه لأحد، فكل موافقة تُسجَّل باسمك.</p>
+      <div className="row" style={{ justifyContent: 'flex-start', gap: 8 }}>
+        <input className="input num" style={{ maxWidth: 160 }} dir="ltr" type="password" inputMode="numeric" autoComplete="new-password" maxLength={6} aria-label="رمز الموافقة" placeholder="••••"
+          value={pin} onChange={(e) => { setPin(e.target.value.replace(/\D/g, '')); setSaved(false); }} />
+        <button type="button" className="btn btn-line" disabled={act.busy || pin.length < 4} onClick={() => void act.run(() => ok(rpc('staff_set_pin', { p_pin: pin }))).then((r) => { if (r) { setPin(''); setSaved(true); } })}>حفظ الرمز</button>
+      </div>
+      {saved ? <span className="small" role="status">حُفظ الرمز.</span> : null}
+      <ErrorBox text={act.error} />
+    </div>
+  );
+}
+
+/** دخول العملاء: رمز الاختبار الثابت أو رسالة SMS حقيقية */
+function LoginPanel() {
+  const [mode, setMode] = useState<'test' | 'sms' | null>(null);
+  const act = useAction();
+  useEffect(() => { api.loginMode().then(setMode).catch(() => {}); }, []);
+  const change = (test: boolean) => void act.run(async () => {
+    if (!test) {
+      const r = await api.staff.fn<{ configured: boolean }>('send-code', { check: true });
+      if (!r.configured) { act.setError(''); throw new Error('CONFIG'); }
+    }
+    await rpc('staff_set_login_mode', { p_test: test });
+    setMode(test ? 'test' : 'sms');
+  });
+  return (
+    <div className={'panel' + (mode === 'test' ? ' warn' : '')}>
+      <h2>دخول العملاء</h2>
+      <p className="small">{mode === 'test'
+        ? 'وضع الاختبار: الرمز 1234 يفتح حساب أي رقم. حوّله إلى SMS قبل الافتتاح، بعد إضافة TAQNYAT_TOKEN و TAQNYAT_SENDER في Netlify.'
+        : 'يصل العميل رمز برسالة SMS عند كل تسجيل دخول.'}</p>
+      <ErrorBox text={act.error} />
+      <button type="button" className="btn btn-line" style={{ alignSelf: 'flex-start' }} disabled={act.busy || !mode} onClick={() => change(mode === 'sms')}>{mode === 'test' ? 'التحويل إلى رسائل SMS' : 'العودة لوضع الاختبار'}</button>
+    </div>
+  );
+}
+
+function TableCodes({ count: tables }: { count: number }) {
   const [qrs, setQrs] = useState<{ n: number; src: string }[]>([]);
   const [printing, setPrinting] = useState(false);
   useEffect(() => {
     let alive = true;
-    const count = Math.max(0, Math.min(60, tables));
+    const count = Math.max(0, Math.min(200, tables || 0));
     Promise.all(Array.from({ length: count }, (_, i) =>
       QRCode.toDataURL(window.location.origin + '/t/' + (i + 1), { margin: 1, width: 320, color: { dark: '#11120F', light: '#FFFFFF' } })
         .then((src) => ({ n: i + 1, src })))).then((list) => { if (alive) setQrs(list); }).catch(() => {});
@@ -124,7 +180,7 @@ function TableCodes() {
         <div className="qr" key={q.n}>
           <img src={q.src} alt={'رمز QR لطاولة ' + q.n} />
           <b>طاولة {q.n}</b>
-          <span style={{ fontFamily: 'var(--display)', fontSize: 18, color: 'var(--olive)' }}>مسدار</span>
+          <span style={{ color: 'var(--olive)' }}><Logo height={26} /></span>
         </div>
       ))}
     </div>
@@ -135,8 +191,6 @@ function TableCodes() {
       <div className="row" style={{ flexWrap: 'wrap' }}>
         <h2>رموز الطاولات</h2>
         <span className="row">
-          <label htmlFor="tables" className="small">عدد الطاولات</label>
-          <input id="tables" className="input num" style={{ width: 90 }} type="number" min={1} max={60} value={tables} onChange={(e) => setTables(Number(e.target.value))} />
           <button type="button" className="btn btn-ink" onClick={() => setPrinting(true)}>طباعة</button>
         </span>
       </div>

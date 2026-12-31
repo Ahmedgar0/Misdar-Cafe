@@ -98,7 +98,7 @@ const STEP_LABEL: Record<string, string> = {
 function Onboard({ vat, name, city, onClose, onDone }: { vat: string; name: string; city: string; onClose: () => void; onDone: () => void }) {
   const [env, setEnv] = useState<Env>('sandbox');
   const [otp, setOtp] = useState('');
-  const [org, setOrg] = useState(/^[\x20-\x7e]*$/.test(name) && name ? name : 'Misdar Cafe');
+  const [org, setOrg] = useState(/^[\x20-\x7e]*$/.test(name) && name ? name : 'Bunn 249');
   const [branch, setBranch] = useState('Main Branch');
   const [location, setLocation] = useState(/^[\x20-\x7e]*$/.test(city) && city ? city : 'Riyadh');
   const [steps, setSteps] = useState<Step[] | null>(null);

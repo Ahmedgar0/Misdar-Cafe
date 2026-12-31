@@ -39,6 +39,9 @@ interface AppState {
   clearCart: () => void;
   lastOrderId: string | null;
   setLastOrderId: (id: string | null) => void;
+  /** حساب الطاولة المفتوح على هذا الجوال */
+  tab: { token: string; table: number | null } | null;
+  setTab: (t: { token: string; table: number | null } | null) => void;
 }
 
 const Ctx = createContext<AppState | null>(null);
@@ -52,6 +55,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [service, setServiceState] = useState<Service>(() => load(sessionStore, 'misdar.service', DEFAULT_SERVICE));
   const [cart, setCart] = useState<CartLine[]>(() => load(local, 'misdar.cart', []));
   const [lastOrderId, setLastOrderIdState] = useState<string | null>(() => load(local, 'misdar.lastOrder', null));
+
+  const [tab, setTabState] = useState<AppState['tab']>(() => load(local, 'misdar.tab', null));
+  const setTab = useCallback((t: AppState['tab']) => { setTabState(t); save(local, 'misdar.tab', t); }, []);
 
   const reloadMenu = useCallback(async () => {
     try {
@@ -113,9 +119,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   const value = useMemo<AppState>(() => ({
     menu, menuError, reloadMenu, session, setSession, loyalty, history, refreshMe, service, setService,
-    cart, addLines, removeLine, clearCart, lastOrderId, setLastOrderId,
+    cart, addLines, removeLine, clearCart, lastOrderId, setLastOrderId, tab, setTab,
   }), [menu, menuError, reloadMenu, session, setSession, loyalty, history, refreshMe, service, setService,
-    cart, addLines, removeLine, clearCart, lastOrderId, setLastOrderId]);
+    cart, addLines, removeLine, clearCart, lastOrderId, setLastOrderId, tab, setTab]);
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

@@ -1,0 +1,106 @@
+import { useCallback, useEffect, useState } from 'react';
+import { Link, useParams } from 'react-router-dom';
+import { Loading, WaiterButton, Waves } from '../components/ui';
+import { api } from '../lib/api';
+import { describeOrderLine, sar } from '../lib/format';
+import { errorText } from '../lib/pricing';
+import type { GuestTab, OrderStatus } from '../lib/types';
+import { useApp } from '../state';
+
+const ROUND: Partial<Record<OrderStatus, string>> = {
+  held: 'بانتظار التأكيد', new: 'وصل للتحضير', preparing: 'قيد التحضير', ready: 'في طريقه إليك', done: 'وصلك', cancelled: 'أُلغي',
+};
+
+function headline(t: GuestTab): [string, string] {
+  switch (t.status) {
+    case 'pending': return t.payFirst
+      ? ['استلمنا طلبك', 'ادفع عند الكاشير ليبدأ التحضير.']
+      : ['استلمنا طلبك', 'يؤكده الكاشير خلال لحظات. طلباتك التالية تصل مباشرة.'];
+    case 'open': return t.billRequested ? ['حسابك في الطريق', 'أبلغنا الكاشير أنك تريد الحساب.'] : ['حسابك مفتوح', 'اطلب ما تشاء، وادفع مرة واحدة قبل مغادرتك.'];
+    case 'paid': return ['تم الدفع', 'شكراً لزيارتك. نراك قريباً.'];
+    default: return ['أُغلق الحساب', 'للاستفسار اسأل الكاشير.'];
+  }
+}
+
+/** حساب الطاولة على جوال العميل: طلباته وحالتها، والمجموع، وطلب الحساب */
+export function TabPage() {
+  const { token = '' } = useParams();
+  const { session, setTab, tab, menu, refreshMe } = useApp();
+  const [t, setT] = useState<GuestTab | null>(null);
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+  const live = !t || t.status === 'pending' || t.status === 'open';
+
+  const load = useCallback(() => api.getTab(token).then((x) => { setT(x); setError(''); }).catch((e) => setError(errorText(e))), [token]);
+  useEffect(() => {
+    void load();
+    if (!live) return;
+    const h = window.setInterval(() => void load(), 5000);
+    return () => window.clearInterval(h);
+  }, [load, live]);
+  useEffect(() => {
+    if (t && !live && tab?.token === token) { setTab(null); void refreshMe(); }
+  }, [t, live, tab, token, setTab, refreshMe]);
+  // من سجّل دخوله يُربط الحساب به ليكسب ختم هذه الزيارة
+  useEffect(() => {
+    if (t && live && !t.linked && session) void api.linkTab(token, session.token).then(setT).catch(() => {});
+  }, [t, live, session, token]);
+
+  if (error && !t) return <div className="screen"><div className="error" role="alert">{error}</div><Link to="/" className="btn btn-plain">الرئيسية</Link></div>;
+  if (!t || !menu) return <Loading />;
+  const [title, text] = headline(t);
+  const s = menu.settings;
+
+  const bill = async () => {
+    setBusy(true);
+    try { setT(await api.requestBill(token)); setError(''); } catch (e) { setError(errorText(e)); }
+    setBusy(false);
+  };
+
+  return (
+    <div className="screen" style={{ paddingTop: 32, gap: 18 }}>
+      <div className="hero" style={{ padding: '26px 22px' }}>
+        <Waves />
+        <div className="inner" style={{ gap: 8 }}>
+          <span className="small soft">{t.name}</span>
+          <h1 style={{ fontSize: 26, fontWeight: 700 }} role="status">{title}</h1>
+          <p style={{ fontSize: 13, color: '#E3E6DA' }}>{text}</p>
+        </div>
+      </div>
+
+      {error ? <div className="error" role="alert">{error}</div> : null}
+      {live ? <Link to="/menu" className="btn btn-ink btn-block">اطلب المزيد</Link> : null}
+
+      <div className="card stack">
+        {t.rounds.map((r) => (
+          <div key={r.id} className="stack" style={{ gap: 6, paddingBottom: 10, borderBottom: '1px solid var(--line)' }}>
+            <div className="row"><span className="small mute" dir="ltr">{r.number}</span><span className={'status ' + r.status}>{ROUND[r.status] ?? ''}</span></div>
+            {r.status === 'cancelled' ? null : r.lines.map((l, i) => {
+              const d = describeOrderLine(l);
+              return (
+                <div className="row" key={i} style={{ alignItems: 'flex-start' }}>
+                  <span><b>{d.title}</b>{d.meta ? <><br /><span className="small mute">{d.meta}</span></> : null}</span>
+                  <span className="num">{sar(l.unitPrice * l.qty)}</span>
+                </div>
+              );
+            })}
+          </div>
+        ))}
+        <div className="summary"><div className="row total"><span>{t.status === 'paid' ? 'المدفوع' : 'المجموع حتى الآن'}</span><span className="num">{sar(t.total)}</span></div></div>
+        {t.invoiceId ? <Link className="small" to={'/invoice/' + t.invoiceId} style={{ color: 'var(--olive)', textDecoration: 'underline' }}>عرض الفاتورة</Link> : null}
+      </div>
+
+      {t.status === 'open' ? (
+        t.billRequested ? <div className="notice" role="status">وصل طلب الحساب للكاشير.</div>
+          : <button type="button" className="btn btn-olive btn-block" disabled={busy} onClick={() => void bill()}>اطلب الحساب</button>
+      ) : null}
+      {live ? <WaiterButton table={t.table} /> : null}
+      {live && !session ? (
+        <Link to={'/login?next=/tab/' + token} className="card-sage row" style={{ textDecoration: 'none', color: 'inherit' }}>
+          <span><b>سجّل جوالك واكسب ختماً</b><br /><span className="small" style={{ color: 'var(--sage-ink)' }}>ختم لكل زيارة تبلغ {sar(s.stampMin)}، وكوب مجاني بعد {s.stampsForFree} أختام</span></span>
+          <span className="action">تسجيل</span>
+        </Link>
+      ) : null}
+    </div>
+  );
+}
