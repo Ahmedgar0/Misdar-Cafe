@@ -1,6 +1,6 @@
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
 import { api } from '../lib/api';
-import { describeCartLine, menuSections, sar } from '../lib/format';
+import { describeCartLine, sar, storeShown } from '../lib/format';
 import { useApp } from '../state';
 import { Seo } from './Seo';
 import { Icon, Loading } from './ui';
@@ -12,7 +12,7 @@ export function Shell() {
   const views = menu ? cart.map((l) => ({ l, v: describeCartLine(menu, l) })).filter((x) => x.v) : [];
   const count = views.reduce((a, x) => a + x.l.qty, 0);
   const total = views.reduce((a, x) => a + x.v!.unit * x.l.qty, 0);
-  const store = !!menu && menuSections(menu, 'store').length > 0;
+  const store = !!menu && storeShown(menu);
   // في القائمة والمتجر يحل شريط السلة محل شريط التنقل، وفي بقية الصفحات يعلوه
   const docked = (pathname === '/menu' || pathname === '/store') && count > 0;
   const floating = count > 0 && ['/', '/rewards', '/more', '/orders', '/info', '/faq'].includes(pathname);

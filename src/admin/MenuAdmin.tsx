@@ -3,6 +3,7 @@ import { useItemImage } from '../components/ItemArt';
 import { Icon } from '../components/ui';
 import { shrinkImage } from '../lib/image';
 import { newId } from '../lib/api';
+import { onSale } from '../lib/format';
 import type { Category, Item, OptionGroup, Size } from '../lib/types';
 import { useApp } from '../state';
 import { Page, rpc } from './shared';
@@ -104,8 +105,10 @@ function ItemsTab() {
                 <span className="small">{catName(it.categoryId)}</span>
                 <span className="small">{it.hot && it.cold ? 'ساخن وبارد' : it.hot ? 'ساخن' : it.cold ? 'بارد' : 'بلا'}</span>
                 <span className="small num">{it.sizes.map((s) => s.label + ' ' + (s.price == null ? 'بلا سعر' : s.price) + (s.stock != null ? ` (باقٍ ${s.stock})` : '')).join(' · ')}</span>
-                <button type="button" className={'pill-btn' + (it.available ? ' on' : '')} aria-pressed={it.available}
-                  onClick={() => run(() => rpc('staff_set_item_available', { p_id: it.id, p_available: !it.available }), false)}>{it.available ? 'متاح' : 'نفد'}</button>
+                {!menu.categories.find((c) => c.id === it.categoryId)?.visible
+                  ? <span className="state-off" title="أظهر القسم من «الأقسام»، أو انقل الصنف إلى قسم ظاهر">مخفي مع قسمه</span>
+                  : <button type="button" className={'pill-btn' + (it.available && it.sizes.some((s) => s.price != null) ? ' on' : '')} aria-pressed={it.available}
+                    onClick={() => run(() => rpc('staff_set_item_available', { p_id: it.id, p_available: !it.available }), false)}>{!it.available ? 'نفد' : it.sizes.every((s) => s.price == null) ? 'بلا سعر' : it.sizes.some(onSale) ? 'متاح' : 'نفدت الكمية'}</button>}
                 <button type="button" className="pill-btn" onClick={() => edit(it)}>تعديل</button>
               </div>
             ))}
@@ -256,6 +259,7 @@ function CatsTab() {
       {cats.map((c, i) => {
         const count = menu.items.filter((it) => it.categoryId === c.id).length;
         const name = names[c.id] ?? c.name;
+        const empty = c.visible && count === 0;
         const save = () => { if (name.trim() && name.trim() !== c.name) void run(() => rpc('staff_save_category', { p: { ...c, name: name.trim() } })); };
         return (
           <div key={c.id} className="card row" style={{ flexWrap: 'wrap', padding: '12px 14px' }}>
@@ -263,15 +267,16 @@ function CatsTab() {
               onChange={(e) => setNames({ ...names, [c.id]: e.target.value })} onBlur={save}
               onKeyDown={(e) => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur(); }} />
             <span className="small mute num" style={{ minWidth: 64 }}>{count} صنف</span>
+            {empty ? <span className="state-off" style={{ order: 9, flexBasis: '100%' }}>{c.kind === 'store' ? 'فارغ: يظهر للعملاء بعبارة «قريباً» حتى تضيف منتجاته' : 'لا يظهر للعملاء الآن: القسم فارغ. أضف إليه صنفاً، أو أخفِه أو احذفه'}</span> : null}
             <select className="input" aria-label={'مكان ' + c.name} style={{ flex: '0 0 120px' }} value={c.kind} onChange={(e) => run(() => rpc('staff_save_category', { p: { ...c, kind: e.target.value } }))}><option value="menu">القائمة</option><option value="store">المتجر</option></select>
             <button type="button" className="pill-btn" disabled={i === 0} onClick={() => move(c, -1)}>أعلى</button>
             <button type="button" className="pill-btn" disabled={i === cats.length - 1} onClick={() => move(c, 1)}>أسفل</button>
-            <button type="button" className={'pill-btn' + (c.visible ? ' on' : '')} aria-pressed={c.visible} onClick={() => run(() => rpc('staff_save_category', { p: { ...c, visible: !c.visible } }))}>{c.visible ? 'ظاهر' : 'مخفي'}</button>
+            <button type="button" className={'pill-btn' + (c.visible && !(empty && c.kind === 'menu') ? ' on' : '')} aria-pressed={c.visible} onClick={() => run(() => rpc('staff_save_category', { p: { ...c, visible: !c.visible } }))}>{!c.visible ? 'مخفي' : empty ? (c.kind === 'store' ? 'قريباً' : 'فارغ') : 'ظاهر'}</button>
             <button type="button" className="pill-btn" disabled={count > 0} onClick={() => run(() => rpc('staff_delete_category', { p_id: c.id }))}>حذف</button>
           </div>
         );
       })}
-      <span className="small mute">الاسم يُحفظ عند الخروج من الحقل. القسم الذي يحتوي أصنافاً لا يُحذف: انقل أصنافه أولاً أو أخفِه. وتظهر صفحة المتجر للعملاء حين يكون في أقسامه منتج واحد على الأقل.</span>
+      <span className="small mute">الاسم يُحفظ عند الخروج من الحقل. القسم الذي يحتوي أصنافاً لا يُحذف: انقل أصنافه أولاً أو أخفِه. ولإخفاء صفحة المتجر كلها أخفِ أقسامه.</span>
     </div>
   );
 }

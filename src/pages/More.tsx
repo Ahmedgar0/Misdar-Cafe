@@ -4,7 +4,7 @@ import { ItemArt } from '../components/ItemArt';
 import { Logo } from '../components/Logo';
 import { Icon, Loading } from '../components/ui';
 import { api } from '../lib/api';
-import { describeOrderLine, menuSections, reorderLines, sar, timeAgo } from '../lib/format';
+import { describeOrderLine, menuSections, reorderLines, sar, storeShown, timeAgo } from '../lib/format';
 import { errorText } from '../lib/pricing';
 import type { Order, OrderStatus } from '../lib/types';
 import { useApp } from '../state';
@@ -49,7 +49,7 @@ export function More() {
       )}
       <Group title="خدماتك">
         <Row to="/orders" icon="list" title="طلباتي" sub="تابعها أو أعد طلبها" />
-        {menuSections(menu, 'store').length ? <Row to="/store" icon="store" title="المتجر" sub="بن وأوانٍ تستلمها من المقهى" /> : null}
+        {storeShown(menu) ? <Row to="/store" icon="store" title="المتجر" sub="بن وأوانٍ تستلمها من المقهى" /> : null}
         <Row to="/feedback" icon="bean" title="شاركنا ملاحظتك" sub="تصل إلى الإدارة مباشرة" />
       </Group>
       <Group title="المساعدة">

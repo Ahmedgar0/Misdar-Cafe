@@ -8,7 +8,7 @@ import { Logo } from '../components/Logo';
 import { ServiceSheet } from '../components/ServiceSheet';
 import { ActiveOrders, ClosedNotice, Icon, StampRow, WaiterButton, Waves } from '../components/ui';
 import { api } from '../lib/api';
-import { describeOrderLine, menuSections, onSale, priceFrom, reorderLines, sar, serviceSummary, stampMessage } from '../lib/format';
+import { describeOrderLine, menuSections, onSale, priceFrom, reorderLines, sar, serviceSummary, storeShown, stampMessage } from '../lib/format';
 import type { Item, Order } from '../lib/types';
 import { useApp } from '../state';
 
@@ -143,7 +143,8 @@ export function Home() {
       </section>
 
       {tryThese.length > 2 ? <Shelf title="جرّبها أولاً" items={tryThese} onOpen={setOpen} /> : null}
-      {goods.length ? <Shelf title="من المتجر" more="/store" items={goods.slice(0, 8)} onOpen={setOpen} /> : null}
+      {goods.length ? <Shelf title="من المتجر" more="/store" items={goods.slice(0, 8)} onOpen={setOpen} />
+        : storeShown(menu) ? <div className="pad sec"><BannerCard menu={menu} banner={{ enabled: true, title: 'المتجر', text: 'بن وأواني جبنة تستلمها من المقهى. قريباً', target: 'store' }} /></div> : null}
 
       <div className="pad sec">
         <Link to={session ? '/rewards' : '/login'} className="loyal">

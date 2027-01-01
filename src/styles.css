@@ -601,6 +601,13 @@ textarea.input { padding: 12px 14px; min-height: 92px; line-height: 1.6; resize:
 .few { align-self: flex-start; padding: 4px 14px; border-radius: 999px; background: #ebd9c6; color: #5a2e15; font-size: 13px; font-weight: 600; }
 .sizes button:disabled { opacity: 0.45; }
 
+.state-off { padding: 6px 12px; border-radius: 14px; background: #f6e5c5; color: #6b4708; font-size: 12.5px; line-height: 1.5; text-align: center; }
+.soon { padding: 26px 22px 30px; border-radius: 32px; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.soon.latte { background: #ebd9c6; } .soon.sage { background: var(--sage); } .soon.honey { background: #f1dfb8; } .soon.rose { background: #ecd5c8; }
+.soon img { width: min(260px, 74%); aspect-ratio: 1; object-fit: contain; }
+.soon b { font-size: 22px; font-weight: 800; }
+.soon span { max-width: 260px; color: #4f4838; line-height: 1.7; }
+
 .file-btn { position: relative; overflow: hidden; display: inline-flex; align-items: center; }
 .file-btn input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
 .file-btn:focus-within { outline: 2px solid var(--olive); outline-offset: 2px; }

@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { menuSections, onSale } from '../lib/format';
+import { menuSections, onSale, storeShown } from '../lib/format';
 import type { Banner, Item, Menu } from '../lib/types';
 import { categoryLook, ItemArt } from './ItemArt';
 
@@ -14,13 +14,13 @@ export function bannerLive(menu: Menu, b: Banner = menu.settings.banner): boolea
   const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Riyadh' }).format(new Date());
   if (b.until && b.until < today) return false;
   if (b.target?.startsWith('item:')) return !!bannerItem(menu, b);
-  return b.target !== 'store' || menuSections(menu, 'store').length > 0;
+  return b.target !== 'store' || storeShown(menu);
 }
 
 export function BannerCard({ menu, banner = menu.settings.banner, onItem }: { menu: Menu; banner?: Banner; onItem?: (i: Item) => void }) {
   const item = bannerItem(menu, banner);
   const store = banner.target === 'store' || (item && menu.categories.find((c) => c.id === item.categoryId)?.kind === 'store');
-  const cat = item ? menu.categories.find((c) => c.id === item.categoryId) : menuSections(menu, store ? 'store' : 'menu')[0];
+  const cat = item ? menu.categories.find((c) => c.id === item.categoryId) : menuSections(menu, store ? 'store' : 'menu', !!store)[0];
   const look = cat ? categoryLook(cat, menu.items) : null;
   const inner = <>
     <span className="promo-text"><b>{banner.title}</b>{banner.text ? <span>{banner.text}</span> : null}<i>{item ? 'اطلبه' : store ? 'تصفّح المتجر' : 'تصفّح القائمة'}</i></span>

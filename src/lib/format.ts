@@ -9,12 +9,14 @@ export function priceFrom(i: Item): string {
   const p = i.sizes.filter(onSale).map((z) => z.price);
   return (p.length > 1 ? 'من ' : '') + sar(Math.min(...p));
 }
-/** الأقسام الظاهرة بأصنافها مرتبة. قسم بلا أصناف لا يظهر للعميل */
-export function menuSections(menu: Menu, kind: Category['kind'] = 'menu'): (Category & { items: Item[] })[] {
+/** الأقسام الظاهرة بأصنافها مرتبة. قسم القائمة الفارغ لا يظهر للعميل، وقسم المتجر الفارغ يظهر «قريباً» حين تطلبه soon */
+export function menuSections(menu: Menu, kind: Category['kind'] = 'menu', soon = false): (Category & { items: Item[] })[] {
   return menu.categories.filter((c) => c.visible && c.kind === kind).sort((a, b) => a.sort - b.sort)
     .map((c) => ({ ...c, items: menu.items.filter((i) => i.categoryId === c.id).sort((a, b) => a.sort - b.sort) }))
-    .filter((c) => c.items.length > 0);
+    .filter((c) => soon || c.items.length > 0);
 }
+/** المتجر يظهر ما دام فيه قسم ظاهر، ولو لم تُضف منتجاته بعد */
+export const storeShown = (menu: Menu): boolean => menu.categories.some((c) => c.kind === 'store' && c.visible);
 /** أسطر طلب سابق جاهزة للسلة، مما لا يزال متاحاً */
 export function reorderLines(menu: Menu, o: Order): Omit<CartLine, 'key'>[] {
   const shown = new Set(menu.categories.filter((c) => c.visible).map((c) => c.id));

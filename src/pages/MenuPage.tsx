@@ -19,7 +19,7 @@ export function MenuPage({ kind = 'menu' }: { kind?: 'menu' | 'store' }) {
   const [open, setOpen] = useState<Item | null>(null);
   const [added, setAdded] = useState<{ item: Item; text: string } | null>(null);
   const top = useRef<HTMLDivElement>(null);
-  const sections = useMemo(() => (menu ? menuSections(menu, kind) : []), [menu, kind]);
+  const sections = useMemo(() => (menu ? menuSections(menu, kind, kind === 'store') : []), [menu, kind]);
 
   useEffect(() => {
     if (!added) return;
@@ -92,6 +92,7 @@ export function MenuPage({ kind = 'menu' }: { kind?: 'menu' | 'store' }) {
       {cur ? (
         <section className="pad" key={cur.id}>
           <h2 className="h2">{cur.name}</h2>
+          {!shown.length ? <div className={'soon ' + categoryLook(cur, menu.items).tone}><img src={categoryLook(cur, menu.items).img} alt="" /><b>قريباً</b><span>نجهّز منتجات هذا القسم. تابعنا لتعرف موعد توفرها.</span></div> : null}
           <div className="grid">
             {shown.map((i) => {
               const off = !i.available || !i.sizes.some(onSale);

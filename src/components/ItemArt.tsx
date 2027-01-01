@@ -15,6 +15,7 @@ function productOf(i: Pick<Item, 'name' | 'hot' | 'cold'>): string {
   if (has('مقنن')) return 'muq';
   if (has('شاي')) return has('حليب') ? 'milktea' : 'redtea';
   if (has('لقيمات')) return 'luq';
+  if (has('باسطة', 'بسطة', 'بقلاوة')) return 'baklava';
   if (has('كوكيز', 'بسكويت')) return 'cookie';
   if (has('مديدة')) return 'madeeda';
   if (has('ماتشا')) return 'matcha';
