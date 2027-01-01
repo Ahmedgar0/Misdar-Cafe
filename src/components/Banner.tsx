@@ -23,7 +23,7 @@ export function BannerCard({ menu, banner, onItem, tone = '' }: { menu: Menu; ba
   const store = banner.target === 'store' || (item && menu.categories.find((c) => c.id === item.categoryId)?.kind === 'store');
   const cat = item ? menu.categories.find((c) => c.id === item.categoryId) : menuSections(menu, store ? 'store' : 'menu', !!store)[0];
   const look = cat ? categoryLook(cat, menu.items) : null;
-  const own = banner.target === 'rewards' ? { to: '/rewards', cta: 'بطاقة القهوة', img: productSrc('cups') } : banner.target === 'profile' ? { to: '/profile', cta: 'سجّل يومك', img: productSrc('jebena') } : null;
+  const own = banner.target === 'rewards' ? { to: '/rewards', cta: 'بطاقة القهوة', img: productSrc('cups') } : banner.target === 'profile' ? { to: '/profile', cta: 'سجّل يومك', img: productSrc('jebena-2') } : null;
   const img = own?.img ?? look?.img;
   const inner = <>
     <span className="promo-text"><b>{banner.title}</b>{banner.text ? <span>{banner.text}</span> : null}<i>{item ? 'اطلبه' : own ? own.cta : store ? 'تصفّح المتجر' : 'تصفّح القائمة'}</i></span>
