@@ -1,7 +1,7 @@
 // طبقة البيانات: كل العمليات دوال في قاعدة البيانات (RPC) تُستدعى بالطريقة نفسها في الإنتاج والوضع التجريبي.
 // الإنتاج: Supabase. الوضع التجريبي: قاعدة Postgres نفسها (PGlite) داخل المتصفح بالملفين ذاتهما.
 import { OrderError } from './pricing';
-import type { GuestTab, LedgerEntry, Loyalty, Menu, Order, OrderInput, CartLine, Invoice, Session, StaffMe } from './types';
+import type { GuestTab, LedgerEntry, Loyalty, Menu, Order, Profile, OrderInput, CartLine, Invoice, Session, StaffMe } from './types';
 
 export interface Transport {
   mode: 'demo' | 'supabase';
@@ -42,6 +42,7 @@ export const api = {
   // ─── العميل ───
   getMenu: () => anon<Menu>('get_menu'),
   itemImage: (id: string) => anon<{ mime: string; data: string } | null>('get_item_image', { p_id: id }),
+  siteImage: () => anon<{ mime: string; data: string } | null>('get_site_image'),
   tableState: (table: number) => anon<{ open: boolean }>('table_state', { p_table: table }),
   loginMode: () => anon<'test' | 'sms'>('login_mode'),
   sendCode: async (phone: string) => (await t()).publicFn<{ ok: true }>('send-code', { phone }),
@@ -50,7 +51,8 @@ export const api = {
     if (r.error) throw new OrderError(r.error);
     return r;
   },
-  me: (token: string) => anon<{ loyalty: Loyalty; history: LedgerEntry[] }>('customer_me', { p_token: token }),
+  me: (token: string) => anon<{ loyalty: Loyalty; profile: Profile; history: LedgerEntry[] }>('customer_me', { p_token: token }),
+  saveProfile: (token: string, p: { name: string; birthMonth: number | null; birthDay: number | null }) => anon<void>('save_profile', { p_token: token, p }),
   placeOrder: (token: string, input: OrderInput) => anon<Order>('place_order', { p_token: token, p_input: input }),
   getOrder: (token: string, id: string) => anon<Order>('get_order', { p_token: token, p_id: id }),
   myOrders: (token: string) => anon<Order[]>('my_orders', { p_token: token }),

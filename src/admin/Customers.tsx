@@ -1,12 +1,12 @@
 import { useState } from 'react';
-import { describeOrderLine, sar } from '../lib/format';
+import { describeOrderLine, MONTHS, sar } from '../lib/format';
 import type { Order } from '../lib/types';
 import { Dialog, ErrorBox, Page, dateTime, ok, rpc, useAction, useData, useStaff } from './shared';
 
-interface Customer { id: string; phone: string; stamps: number; points: number; orders: number; spent: number; lastOrder: string | null; createdAt: string }
+interface Customer { id: string; phone: string; name: string; birthMonth: number | null; birthDay: number | null; stamps: number; points: number; orders: number; spent: number; lastOrder: string | null; createdAt: string }
 interface Detail { orders: Order[]; ledger: { kind: string; points: number; stamps: number; note: string; orderNumber: string; createdAt: string }[] }
 
-const KIND: Record<string, string> = { earn: 'كسب', redeem: 'استبدال نقاط', free_cup: 'كوب مجاني', refund: 'إعادة بعد إلغاء', adjust: 'تعديل يدوي', reverse: 'عكس بعد استرجاع' };
+const KIND: Record<string, string> = { earn: 'كسب', redeem: 'استبدال نقاط', free_cup: 'كوب مجاني', refund: 'إعادة بعد إلغاء', adjust: 'تعديل يدوي', reverse: 'عكس بعد استرجاع', birthday: 'هدية الميلاد' };
 
 export function Customers() {
   const [q, setQ] = useState('');
@@ -16,17 +16,17 @@ export function Customers() {
   return (
     <Page title="العملاء">
       <form className="toolbar" onSubmit={(e) => { e.preventDefault(); setTerm(q.trim()); }}>
-        <input className="input" dir="ltr" placeholder="05XXXXXXXX" aria-label="بحث بالجوال" value={q} onChange={(e) => setQ(e.target.value)} />
+        <input className="input" placeholder="الجوال أو الاسم" aria-label="بحث بالجوال أو الاسم" value={q} onChange={(e) => setQ(e.target.value)} />
         <button type="submit" className="btn btn-ink">بحث</button>
       </form>
       <ErrorBox text={list.error} />
       <div className="scroll-x">
         <table className="tbl">
-          <thead><tr><th>الجوال</th><th>الأختام</th><th>النقاط</th><th>الطلبات</th><th>إجمالي الإنفاق</th><th>آخر طلب</th></tr></thead>
+          <thead><tr><th>العميل</th><th>الأختام</th><th>النقاط</th><th>الطلبات</th><th>إجمالي الإنفاق</th><th>آخر طلب</th></tr></thead>
           <tbody>
             {(list.data ?? []).map((c) => (
               <tr key={c.id} className="click" tabIndex={0} onClick={() => setOpen(c)} onKeyDown={(e) => { if (e.key === 'Enter') setOpen(c); }}>
-                <td dir="ltr"><b>{c.phone}</b></td><td className="num">{c.stamps}</td><td className="num">{c.points}</td>
+                <td>{c.name ? <><b>{c.name}</b><br /></> : null}<span dir="ltr">{c.phone}</span></td><td className="num">{c.stamps}</td><td className="num">{c.points}</td>
                 <td className="num">{c.orders}</td><td className="num">{sar(c.spent)}</td><td>{c.lastOrder ? dateTime(c.lastOrder) : '—'}</td>
               </tr>
             ))}
@@ -47,12 +47,13 @@ function CustomerDialog({ c, onClose, onChanged }: { c: Customer; onClose: () =>
   const [reason, setReason] = useState('');
   const act = useAction();
   return (
-    <Dialog title={c.phone} onClose={onClose} wide>
+    <Dialog title={c.name ? c.name + ' · ' + c.phone : c.phone} onClose={onClose} wide>
       <div className="grid">
         <div className="stat"><span className="label">الأختام</span><span className="value">{c.stamps}</span></div>
         <div className="stat"><span className="label">النقاط</span><span className="value">{c.points}</span></div>
         <div className="stat"><span className="label">الإنفاق</span><span className="value">{sar(c.spent)}</span><span className="sub">{c.orders} طلب</span></div>
       </div>
+      {c.birthMonth ? <div className="row"><span>يوم الميلاد: <b>{c.birthDay} {MONTHS[c.birthMonth - 1]}</b></span>{can('owner', 'manager') ? <button type="button" className="pill-btn" disabled={act.busy} onClick={() => void act.run(() => ok(rpc('staff_clear_birthday', { p_id: c.id }))).then((r) => { if (r) { onChanged(); onClose(); } })}>مسحه ليسجّله من جديد</button> : null}</div> : null}
       {can('owner', 'manager') ? (
         <div className="panel">
           <h2>تعديل الرصيد</h2>

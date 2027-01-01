@@ -4,7 +4,8 @@ import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { Shell } from './components/Shell';
 import { Cart } from './pages/Cart';
 import { Home } from './pages/Home';
-import { Info, Privacy } from './pages/Info';
+import { Info, Privacy, Terms } from './pages/Info';
+import { ProfilePage } from './pages/ProfilePage';
 import { Login } from './pages/Login';
 import { Faq, Feedback, More, MyOrders } from './pages/More';
 import { MenuPage } from './pages/MenuPage';
@@ -54,6 +55,8 @@ createRoot(document.getElementById('root')!).render(
             <Route path="/cart" element={<Cart />} />
             <Route path="/login" element={<Login />} />
             <Route path="/info" element={<Info />} />
+            <Route path="/terms" element={<Terms />} />
+            <Route path="/profile" element={<ProfilePage />} />
             <Route path="/privacy" element={<Privacy />} />
             <Route path="/rewards" element={<Rewards />} />
             <Route path="/pay/return" element={<PayReturn />} />

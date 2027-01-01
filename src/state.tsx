@@ -2,12 +2,12 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { api } from './lib/api';
 import { describeCartLine } from './lib/format';
 import { errorText } from './lib/pricing';
-import type { CartLine, LedgerEntry, Loyalty, Menu, Service, Session } from './lib/types';
+import type { CartLine, LedgerEntry, Loyalty, Menu, Profile, Service, Session } from './lib/types';
 
 /** جلسة الطاولة تنتهي بعد أربع ساعات، فلا يطلب أحد إلى طاولة غادرها */
 const TABLE_TTL = 4 * 3600 * 1000;
 /** يتغير مع شكل القائمة حتى لا تُقرأ نسخة قديمة */
-const MENU_KEY = 'misdar.menu.7';
+const MENU_KEY = 'misdar.menu.8';
 const DEFAULT_SERVICE: Service = { type: 'takeaway', table: null, tableSource: null, later: false, pickup: 'now' };
 
 function load<T>(store: Storage | undefined, key: string, fallback: T): T {
@@ -38,6 +38,7 @@ interface AppState {
   setSession: (s: Session | null) => void;
   loyalty: Loyalty | null;
   history: LedgerEntry[];
+  profile: Profile | null;
   refreshMe: () => Promise<void>;
   service: Service;
   setService: (p: Partial<Service>) => void;
@@ -67,6 +68,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const loaded = useRef(!!menu);
   const [session, setSessionState] = useState<Session | null>(() => load(local, 'misdar.session', null));
   const [loyalty, setLoyalty] = useState<Loyalty | null>(null);
+  const [profile, setProfile] = useState<Profile | null>(null);
   const [history, setHistory] = useState<LedgerEntry[]>([]);
   const [service, setServiceState] = useState<Service>(() => {
     const s = load(sessionStore, 'misdar.service', DEFAULT_SERVICE);
@@ -108,6 +110,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     save(local, 'misdar.session', s);
     if (!s) {
       setLoyalty(null);
+      setProfile(null);
       setHistory([]);
     }
   }, []);
@@ -117,6 +120,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     try {
       const me = await api.me(session.token);
       setLoyalty(me.loyalty);
+      setProfile(me.profile);
       setHistory(me.history);
     } catch (e) {
       // جلسة منتهية: نخرج المستخدم بهدوء
@@ -163,9 +167,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const value = useMemo<AppState>(() => ({
-    menu, menuError, reloadMenu, session, setSession, loyalty, history, refreshMe, service, setService,
+    menu, menuError, reloadMenu, session, setSession, loyalty, history, profile, refreshMe, service, setService,
     cart, addLines, removeLine, setQty, clearCart, dropped, clearDropped, leaveTable, lastOrderId, setLastOrderId, tab, setTab,
-  }), [menu, menuError, reloadMenu, session, setSession, loyalty, history, refreshMe, service, setService,
+  }), [menu, menuError, reloadMenu, session, setSession, loyalty, history, profile, refreshMe, service, setService,
     cart, addLines, removeLine, setQty, clearCart, dropped, clearDropped, leaveTable, lastOrderId, setLastOrderId, tab, setTab]);
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;

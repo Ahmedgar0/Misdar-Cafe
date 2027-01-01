@@ -24,7 +24,7 @@ function Row({ to, icon, title, sub }: { to: string; icon: IconName; title: stri
 const Group = ({ title, children }: { title: string; children: ReactNode }) => <section><h2 className="section-title">{title}</h2><div className="card more-list">{children}</div></section>;
 
 export function More() {
-  const { menu, session, setSession, loyalty } = useApp();
+  const { menu, session, setSession, loyalty, profile } = useApp();
   const [sure, setSure] = useState(false);
   if (!menu) return null;
   const s = menu.settings;
@@ -33,7 +33,7 @@ export function More() {
       <div className="row"><h1 className="title">المزيد</h1><Logo height={44} /></div>
       {session ? (
         <div className="card">
-          <div className="row"><span className="small mute">حسابك</span><b dir="ltr" className="num">{session.phone}</b></div>
+          <div className="row"><b style={{ fontSize: 18 }}>{profile?.name || 'حسابك'}</b><span dir="ltr" className="num mute">{session.phone}</span></div>
           <div className="stats">
             <Link to="/rewards"><b className="num">{loyalty?.points ?? 0}</b><span>نقطة</span></Link>
             <Link to="/rewards"><b className="num">{loyalty?.stamps ?? 0}/{s.stampsForFree}</b><span>ختم</span></Link>
@@ -48,6 +48,8 @@ export function More() {
         </div></div>
       )}
       <Group title="خدماتك">
+        {session ? <Row to="/profile" icon="user" title="الملف الشخصي" sub={s.birthdayGift && profile?.birthMonth == null ? 'أضف يوم ميلادك ولك كوب هدية' : 'اسمك وبياناتك'} /> : null}
+        <Row to="/rewards" icon="star" title="مكافآتي" sub={'كوب مجاني بعد كل ' + s.stampsForFree + ' أختام'} />
         <Row to="/orders" icon="list" title="طلباتي" sub="تابعها أو أعد طلبها" />
         {storeShown(menu) ? <Row to="/store" icon="store" title="المتجر" sub="بن وأوانٍ تستلمها من المقهى" /> : null}
         <Row to="/feedback" icon="bean" title="شاركنا ملاحظتك" sub="تصل إلى الإدارة مباشرة" />
@@ -55,6 +57,7 @@ export function More() {
       <Group title="المساعدة">
         <Row to="/info" icon="pin" title="أوقات العمل والتواصل" />
         <Row to="/faq" icon="list" title="الأسئلة الشائعة" />
+        <Row to="/terms" icon="receipt" title="الشروط والأحكام" />
         <Row to="/privacy" icon="shield" title="سياسة الخصوصية" />
       </Group>
       <section>

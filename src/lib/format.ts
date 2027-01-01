@@ -9,6 +9,7 @@ export function priceFrom(i: Item): string {
   const p = i.sizes.filter(onSale).map((z) => z.price);
   return (p.length > 1 ? 'من ' : '') + sar(Math.min(...p));
 }
+export const MONTHS = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
 /** الأقسام الظاهرة بأصنافها مرتبة. قسم القائمة الفارغ لا يظهر للعميل، وقسم المتجر الفارغ يظهر «قريباً» حين تطلبه soon */
 export function menuSections(menu: Menu, kind: Category['kind'] = 'menu', soon = false): (Category & { items: Item[] })[] {
   return menu.categories.filter((c) => c.visible && c.kind === kind).sort((a, b) => a.sort - b.sort)

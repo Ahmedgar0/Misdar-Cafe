@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Footer } from '../components/Footer';
-import { BannerCard, bannerLive } from '../components/Banner';
+import { BannerCard, BannerRail } from '../components/Banner';
+import { CafeCard } from '../components/CafeCard';
 import { categoryLook, ItemArt } from '../components/ItemArt';
 import { ItemSheet } from '../components/ItemSheet';
 import { Logo } from '../components/Logo';
@@ -124,7 +125,7 @@ export function Home() {
         {dine ? <WaiterButton table={service.table} /> : null}
       </div>
 
-      {bannerLive(menu) ? <div className="pad" style={{ paddingTop: 10 }}><BannerCard menu={menu} onItem={setOpen} /></div> : null}
+      <BannerRail menu={menu} onItem={setOpen} />
 
       <section className="pad sec">
         <h2 className="h2">القائمة</h2>
@@ -147,7 +148,7 @@ export function Home() {
         : storeShown(menu) ? <div className="pad sec"><BannerCard menu={menu} banner={{ enabled: true, title: 'المتجر', text: 'بن وأواني جبنة تستلمها من المقهى. قريباً', target: 'store' }} /></div> : null}
 
       <div className="pad sec">
-        <Link to={session ? '/rewards' : '/login'} className="loyal">
+        <Link to="/rewards" className="loyal">
           <Waves />
           <span className="loyal-text">
             <b>{session && loyalty && loyalty.stamps > 0 ? stampMessage(loyalty.stamps, s.stampsForFree) : 'كوب مجاني بعد كل ' + s.stampsForFree + ' طلبات'}</b>
@@ -155,6 +156,9 @@ export function Home() {
           </span>
           <StampRow stamps={loyalty?.stamps ?? 0} need={s.stampsForFree} bare />
         </Link>
+      </div>
+      <div className="pad sec">
+        <CafeCard s={s} />
         <Footer />
       </div>
 

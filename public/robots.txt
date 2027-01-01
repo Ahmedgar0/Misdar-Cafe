@@ -7,6 +7,7 @@ Disallow: /order/
 Disallow: /orders
 Disallow: /invoice/
 Disallow: /pay/
+Disallow: /profile
 Disallow: /tab/
 Disallow: /t/
 

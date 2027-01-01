@@ -21,6 +21,14 @@ export function MenuPage({ kind = 'menu' }: { kind?: 'menu' | 'store' }) {
   const top = useRef<HTMLDivElement>(null);
   const sections = useMemo(() => (menu ? menuSections(menu, kind, kind === 'store') : []), [menu, kind]);
 
+  // رابط صنف شاركه عميل: يفتح قسمه وصفحته
+  const wanted = params.get('item');
+  useEffect(() => {
+    if (!menu || !wanted) return;
+    const hit = sections.flatMap((c) => c.items).find((i) => i.id === wanted);
+    setParams(hit ? { cat: hit.categoryId } : {}, { replace: true });
+    if (hit?.available && hit.sizes.some(onSale)) setOpen(hit);
+  }, [menu, wanted, sections, setParams]);
   useEffect(() => {
     if (!added) return;
     const h = window.setTimeout(() => setAdded(null), 6000);

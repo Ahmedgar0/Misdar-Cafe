@@ -1,16 +1,17 @@
 import { OrderError } from './pricing';
 
-/** يقص الصورة مربعة من المنتصف ويصغّرها إلى 800 بكسل، لتفتح القائمة بسرعة على شبكة الجوال */
-export async function shrinkImage(file: File): Promise<{ mime: string; data: string }> {
+/** يقص الصورة من المنتصف بالنسبة المطلوبة (مربعة ما لم تُحدَّد) ويصغّرها، لتفتح القائمة بسرعة على شبكة الجوال */
+export async function shrinkImage(file: File, ratio = 1, max = 800): Promise<{ mime: string; data: string }> {
   const bmp = await createImageBitmap(file).catch(() => { throw new OrderError('BAD_IMAGE'); });
-  const side = Math.min(bmp.width, bmp.height);
-  const out = Math.min(800, side);
+  const w = Math.min(bmp.width, bmp.height * ratio), h = w / ratio;
+  const out = Math.round(Math.min(max, w)), tall = Math.round(out / ratio);
   const c = document.createElement('canvas');
-  c.width = c.height = out;
+  c.width = out;
+  c.height = tall;
   const g = c.getContext('2d')!;
   g.fillStyle = '#ffffff';
-  g.fillRect(0, 0, out, out);
-  g.drawImage(bmp, (bmp.width - side) / 2, (bmp.height - side) / 2, side, side, 0, 0, out, out);
+  g.fillRect(0, 0, out, tall);
+  g.drawImage(bmp, (bmp.width - w) / 2, (bmp.height - h) / 2, w, h, 0, 0, out, tall);
   bmp.close();
   for (const q of [0.82, 0.65, 0.45]) {
     // سفاري لا ينتج webp فيعيد png، ونطلب منه jpeg

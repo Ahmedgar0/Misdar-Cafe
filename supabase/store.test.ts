@@ -21,7 +21,7 @@ beforeAll(async () => {
   const sql = (f: string) => readFileSync(new URL(`./${f}.sql`, import.meta.url), 'utf8');
   await db.exec(sql('schema'));
   await db.query('insert into staff (user_id) values ($1)', [OWNER]);
-  for (const f of ['002_admin_pos', '003_open_tabs', '004_customer', '005_menu', '006_store', '007_ops', '007_ops']) await db.exec(sql(f));
+  for (const f of ['002_admin_pos', '003_open_tabs', '004_customer', '005_menu', '006_store', '007_ops', '008_profile', '008_profile']) await db.exec(sql(f));
   await as(OWNER);
   await rpc('staff_add_member', 'c@t.test', 'كاشير', 'cashier');
 });
@@ -107,5 +107,55 @@ it('كمية المتجر تُحجز مع الطلب، ولا يُباع أكث�
   expect(await left()).toEqual([4, undefined]);
   await as(CASH);
   await expect(rpc('staff_set_stock', BAG, [])).rejects.toThrow('FORBIDDEN');
+  await as(OWNER);
+});
+
+it('هدية الميلاد تضيف كوباً مرة في السنة ولا تضيع الأختام المجموعة', async () => {
+  const phone = '0500000095';
+  const { token } = await rpc('login_with_phone', phone, '1234');
+  const q = (sql: string) => db.query<any>(sql.replace('$C', "(select id from customers where phone = '+966500000095')"));
+  const card = async () => { const l = (await rpc('customer_me', token)).loyalty; return [l.stamps, l.held]; };
+  await expect(rpc('save_profile', token, { name: 'سارة', birthMonth: 2, birthDay: 30 })).rejects.toThrow('BAD_BIRTHDAY');
+  const d = (await q("select extract(month from t)::int m, extract(day from t)::int d from (select (now() at time zone 'Asia/Riyadh')::date - 2 as t) x")).rows[0];
+  await rpc('save_profile', token, { name: '  سارة   أحمد ', birthMonth: d.m, birthDay: d.d });
+  // التاريخ لا يتغير بعد تسجيله
+  await rpc('save_profile', token, { name: 'سارة', birthMonth: 1, birthDay: 1 });
+  expect((await rpc('customer_me', token)).profile).toEqual({ name: 'سارة', birthMonth: d.m, birthDay: d.d });
+  await q('update customers set stamps = 2 where id = $C');
+  expect(await card()).toEqual([2, 0]);              // سُجّل اليوم: لا هدية
+  await q('update customers set birthday_set_on = birthday_set_on - 8 where id = $C');
+  expect(await card()).toEqual([2, 0]);              // لا طلب مدفوع سابق
+  const buy = (freeCup?: any) => rpc('place_order', token, { lines: [{ itemId: BAG, sizeIndex: 1, temp: null, choices: [], note: '', qty: 1 }], service: { type: 'takeaway', pickup: 'now' }, payMethod: 'cashier', ...(freeCup ? { freeCup } : {}) });
+  const o = await buy();
+  await q(`update orders set payment_status = 'paid' where id = '${o.id}'`);
+  expect(await card()).toEqual([3, 2]);
+  expect(await card()).toEqual([3, 2]);              // مرة واحدة
+  const cup = (await rpc('get_menu')).items.find((i: any) => i.freeCupEligible);
+  const g = await buy({ itemId: cup.id, temp: cup.hot ? 'hot' : null });
+  expect(await card()).toEqual([2, 0]);              // استُخدم الكوب وعادت الأختام
+  await rpc('cancel_my_order', token, g.id);
+  expect(await card()).toEqual([3, 2]);              // أُلغي فعاد الكوب وبقيت الأختام
+  await q('update customers set birthday_gift_on = birthday_gift_on - 365 where id = $C');
+  expect(await card()).toEqual([3, 5]);              // هدية فوق كوب جاهز
+  expect((await rpc('staff_customers', 'سارة')).length).toBe(1);
+  expect((await rpc('staff_customers', 'لا أحد')).length).toBe(0);
+  await rpc('staff_save_extras', { birthdayGift: false, storePolicy: 'الاستبدال خلال 7 أيام.' });
+  await q('update customers set birthday_gift_on = null where id = $C');
+  expect(await card()).toEqual([3, 5]);
+  await rpc('staff_save_extras', { birthdayGift: true });
+});
+
+it('الشرائح وصورة المقهى', async () => {
+  const b = (title: string, target = 'menu') => ({ enabled: true, title, target });
+  await expect(rpc('staff_save_banners', [b('')])).rejects.toThrow('BANNER_TITLE');
+  await expect(rpc('staff_save_banners', [b('x', 'https://bad')])).rejects.toThrow('BANNER_TARGET');
+  await expect(rpc('staff_save_banners', Array.from({ length: 7 }, () => b('x')))).rejects.toThrow('BANNER_COUNT');
+  await rpc('staff_save_banners', [b('أولى', 'profile'), b('ثانية', 'item:' + BAG)]);
+  await rpc('staff_set_site_image', 'image/webp', 'AAAA');
+  const s = (await rpc('get_menu')).settings;
+  expect([s.banners.map((x: any) => x.title), s.photo > 0, s.storePolicy]).toEqual([['أولى', 'ثانية'], true, 'الاستبدال خلال 7 أيام.']);
+  expect(await rpc('get_site_image')).toEqual({ mime: 'image/webp', data: 'AAAA' });
+  await as(CASH);
+  await expect(rpc('staff_save_banners', [])).rejects.toThrow('FORBIDDEN');
   await as(OWNER);
 });

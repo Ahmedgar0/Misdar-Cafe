@@ -25,7 +25,7 @@ export interface Category {
   kind: 'menu' | 'store';
 }
 
-export interface Banner { enabled: boolean; title?: string; text?: string; /** item:<id> أو menu أو store */ target?: string; /** آخر يوم، yyyy-mm-dd */ until?: string }
+export interface Banner { enabled: boolean; title?: string; text?: string; /** item:<id> أو menu أو store أو rewards أو profile */ target?: string; /** آخر يوم، yyyy-mm-dd */ until?: string }
 export interface FeedbackList {
   average: number | null;
   count: number;
@@ -105,7 +105,12 @@ export interface Settings {
   whatsapp: string;
   mapUrl: string;
   email: string;
-  banner: Banner;
+  /** شرائح الرئيسية */
+  banners: Banner[];
+  birthdayGift: boolean;
+  storePolicy: string;
+  /** رقم نسخة صورة المقهى، أو 0 */
+  photo: number;
 }
 
 export interface Menu {
@@ -287,11 +292,16 @@ export interface Shift {
 export interface Loyalty {
   stamps: number;
   points: number;
+  /** أختام محفوظة خلف كوب جاهز */
+  held?: number;
 }
+
+/** يوم الميلاد دون سنة */
+export interface Profile { name: string; birthMonth: number | null; birthDay: number | null }
 
 export interface LedgerEntry {
   id: string;
-  kind: 'earn' | 'redeem' | 'free_cup' | 'refund' | 'adjust' | 'reverse';
+  kind: 'earn' | 'redeem' | 'free_cup' | 'refund' | 'adjust' | 'reverse' | 'birthday';
   points: number;
   stamps: number;
   orderNumber: string;

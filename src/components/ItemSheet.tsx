@@ -46,10 +46,20 @@ export function ItemSheet({ item, initialTemp, initialSize, onClose }: { item: I
     setSel({ ...sel, [gid]: multi ? (cur.includes(i) ? cur.filter((x) => x !== i) : [...cur, i]) : [i] });
   };
 
+  const [copied, setCopied] = useState(false);
+  const share = async () => {
+    const url = window.location.origin + (isStore ? '/store' : '/menu') + '?item=' + item.id;
+    try {
+      if (navigator.share) { await navigator.share({ title: item.name + ' | بن 249', url }); return; }
+      await navigator.clipboard.writeText(url);
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 2500);
+    } catch { /* أغلق العميل نافذة المشاركة */ }
+  };
   const add = () => {
     if (disabled) return;
     addLines([{
-      itemId: item.id, sizeIndex, temp: both ? temp : null, note: item.noteTitle ? [...tags, note.trim()].filter(Boolean).join('، ') : '', qty,
+      itemId: item.id, sizeIndex, temp: both ? temp : null, note: item.noteTitle ? [...tags, note.trim()].filter(Boolean).join('، ') : '', qty: count,
       choices: groups
         .map((g) => ({ groupId: g.id, optionIndexes: picked(g.id, g.multi, g.defaultIndex) }))
         .filter((c) => c.optionIndexes.length > 0),
@@ -62,6 +72,7 @@ export function ItemSheet({ item, initialTemp, initialSize, onClose }: { item: I
       <div className="sheet-hero">
         <ItemArt item={item} eager />
         <button type="button" className="icon-btn" aria-label="إغلاق" onClick={onClose}><Icon name="close" size={18} /></button>
+        <button type="button" className={'icon-btn share' + (copied ? ' done' : '')} aria-label={'مشاركة ' + item.name} onClick={() => void share()}>{copied ? <span role="status">نُسخ الرابط</span> : <Icon name="share" size={20} />}</button>
       </div>
       <div>
         <h2 style={{ fontSize: 24, fontWeight: 800 }}>{item.name}</h2>

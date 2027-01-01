@@ -57,6 +57,8 @@ export const ERROR_TEXT: Record<string, string> = {
   TABLE_UNKNOWN: 'رقم الطاولة غير موجود. تأكد منه أو امسح الرمز.',
   TABLE_BUSY: 'الطاولة عليها حساب مفتوح.',
   FEEDBACK_EMPTY: 'اختر تقييماً أو اكتب ملاحظتك.',
+  BAD_BIRTHDAY: 'تحقق من يوم الميلاد وشهره.',
+  BANNER_COUNT: 'الحد الأعلى ست شرائح.',
   BANNER_TITLE: 'اكتب عنوان الإعلان.',
   BANNER_TARGET: 'اختر وجهة الإعلان.',
   TOO_MANY: 'طلبات كثيرة في وقت قصير. نادِ النادل ليساعدك.',

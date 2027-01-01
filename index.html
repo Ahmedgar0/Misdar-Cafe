@@ -40,7 +40,7 @@
       // تحية الدخول: مرة واحدة في كل زيارة، ولا تظهر في لوحة التحكم ولا صفحات الدفع والطلب والفاتورة
       (function () {
         try {
-          if (/^\/(admin|pay|order|invoice|login)/.test(location.pathname) || sessionStorage.getItem('misdar.hi')) return;
+          if (/^\/(admin|pay|order|invoice|login|profile)/.test(location.pathname) || sessionStorage.getItem('misdar.hi')) return;
           sessionStorage.setItem('misdar.hi', '1');
         } catch (e) { return; }
         var d = document.createElement('div'), t = Date.now();

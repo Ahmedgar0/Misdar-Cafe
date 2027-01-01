@@ -15,6 +15,10 @@ function entryText(e: LedgerEntry): { title: string; delta: string } {
       return { title: 'استبدال نقاط' + (order ? ' · ' + order : ''), delta: e.points + ' نقطة' };
     case 'free_cup':
       return { title: 'كوب مجاني' + (order ? ' · ' + order : ''), delta: 'بطاقة جديدة' };
+    case 'birthday':
+      return { title: 'هدية يوم ميلادك', delta: 'كوب مجاني' };
+    case 'adjust':
+      return { title: 'تعديل من المقهى', delta: [e.points ? (e.points > 0 ? '+' : '') + e.points + ' نقطة' : '', e.stamps ? (e.stamps > 0 ? '+' : '') + e.stamps + ' ختم' : ''].filter(Boolean).join('، ') };
     default:
       return { title: 'إلغاء ' + order, delta: 'أُعيد رصيدك' };
   }
@@ -47,6 +51,7 @@ export function Rewards() {
           <StampRow stamps={loyalty?.stamps ?? 0} need={s.stampsForFree} tone="olive" />
           <div style={{ fontWeight: 500 }}>
             {session ? stampMessage(loyalty?.stamps ?? 0, s.stampsForFree) : 'سجّل دخولك لتبدأ بجمع الأختام'}
+            {loyalty?.held ? <div className="small soft">ولديك {loyalty.held} أختام محفوظة تعود بعد استخدام الكوب</div> : null}
           </div>
           <div className="row" style={{ alignItems: 'flex-end', paddingTop: 14, borderTop: "1px solid #6b7550" }}>
             <div>
@@ -65,6 +70,7 @@ export function Rewards() {
           <summary>كيف تعمل المكافآت؟<Icon name="plus" size={18} /></summary>
           <p>كل طلب بقيمة {sar(s.stampMin)} أو أكثر يضيف ختماً بعد الدفع. وبعد {s.stampsForFree} أختام، في طلبك التالي كوب مجاني{free.length ? ': ' + free.join('، أو ') : ''}.</p>
           <p>{s.pointsPerRiyal === 1 ? 'كل ريال تدفعه يساوي نقطة.' : 'كل ريال تدفعه يساوي ' + s.pointsPerRiyal + ' نقطة.'} وكل {s.pointsPerRiyalDiscount} نقطة تخصم ريالاً من طلبك.</p>
+          {s.birthdayGift ? <p>وفي يوم ميلادك كوب هدية. <Link to="/profile">سجّل يومك من الملف الشخصي</Link>.</p> : null}
         </details>
       </div>
 

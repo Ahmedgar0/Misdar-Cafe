@@ -15,7 +15,7 @@ export function Shell() {
   const store = !!menu && storeShown(menu);
   // في القائمة والمتجر يحل شريط السلة محل شريط التنقل، وفي بقية الصفحات يعلوه
   const docked = (pathname === '/menu' || pathname === '/store') && count > 0;
-  const floating = count > 0 && ['/', '/rewards', '/more', '/orders', '/info', '/faq'].includes(pathname);
+  const floating = count > 0 && ['/', '/rewards', '/more', '/orders', '/info', '/faq', '/terms', '/profile'].includes(pathname);
   return (
     <div className={'shop' + (floating ? ' with-cart' : '')}>
       <Seo menu={menu} path={pathname} />
@@ -31,7 +31,7 @@ export function Shell() {
         {atTable ? <NavLink to={'/tab/' + tab!.token}><Icon name="receipt" />حساب الطاولة</NavLink> : <NavLink to="/" end><Icon name="home" />الرئيسية</NavLink>}
         <NavLink to="/menu"><Icon name="cup" />القائمة</NavLink>
         {store ? <NavLink to="/store"><Icon name="store" />المتجر</NavLink> : null}
-        <NavLink to="/rewards"><Icon name="star" />المكافآت</NavLink>
+        <NavLink to="/orders"><Icon name="list" />طلباتي</NavLink>
         <NavLink to="/more"><Icon name="more" />المزيد</NavLink>
       </nav>}
     </div>

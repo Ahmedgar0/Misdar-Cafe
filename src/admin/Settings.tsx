@@ -2,7 +2,9 @@ import QRCode from 'qrcode';
 import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { BannerCard, bannerLive } from '../components/Banner';
+import { useSiteImage } from '../components/CafeCard';
 import { Logo } from '../components/Logo';
+import { shrinkImage } from '../lib/image';
 import { api } from '../lib/api';
 import { DAYS } from '../lib/format';
 import type { Banner, DayHours, Hours, Settings } from '../lib/types';
@@ -29,6 +31,7 @@ export function SettingsPage() {
     void act.run(async () => {
       await rpc('staff_save_settings', { p: s });
       await rpc('staff_save_service', { p: { tableCount: s.tableCount, payFirst: s.payFirst, approveFirst: s.approveFirst, approveTakeaway: s.approveTakeaway, ordersPaused: s.ordersPaused, hours, whatsapp: s.whatsapp, mapUrl: s.mapUrl, email: s.email } });
+      await rpc('staff_save_extras', { p: { birthdayGift: s.birthdayGift, storePolicy: s.storePolicy } });
       await reloadMenu();
       setMsg('حُفظت الإعدادات.');
     });
@@ -72,10 +75,17 @@ export function SettingsPage() {
         </div>
         <div className="panel">
           <h2>التواصل والموقع</h2>
-          <span className="small mute">تظهر للعملاء في صفحة «أوقات العمل والتواصل». الهاتف والعنوان من «بيانات المنشأة».</span>
+          <span className="small mute">تظهر في بطاقة المقهى بالرئيسية وصفحة «أوقات العمل والتواصل». الهاتف والعنوان من «بيانات المنشأة».</span>
+          <CafePhoto />
           <div className="field"><label htmlFor="ct-wa">رقم واتساب</label><input id="ct-wa" className="input num" dir="ltr" type="tel" placeholder="05XXXXXXXX" value={s.whatsapp} onChange={(e) => set({ whatsapp: e.target.value })} /></div>
           <div className="field"><label htmlFor="ct-map">رابط الموقع في خرائط Google</label><input id="ct-map" className="input" dir="ltr" type="url" placeholder="https://maps.app.goo.gl/..." value={s.mapUrl} onChange={(e) => set({ mapUrl: e.target.value })} /></div>
           <div className="field"><label htmlFor="ct-mail">البريد الإلكتروني (اختياري)</label><input id="ct-mail" className="input" dir="ltr" type="email" value={s.email} onChange={(e) => set({ email: e.target.value })} /></div>
+        </div>
+        <div className="panel">
+          <h2>هدية الميلاد وسياسة المتجر</h2>
+          <label className="row" style={{ justifyContent: 'flex-start', gap: 8 }}><input type="checkbox" checked={s.birthdayGift} onChange={(e) => set({ birthdayGift: e.target.checked })} /> <b>كوب هدية في يوم ميلاد العميل</b></label>
+          <span className="small mute">مرة في السنة، لمن سجّل تاريخه قبل أسبوع وله طلب مدفوع سابق. إيقافها يخفيها من الموقع.</span>
+          <div className="field"><label htmlFor="sv-policy">سياسة استبدال منتجات المتجر (تظهر في «الشروط والأحكام»)</label><textarea id="sv-policy" className="input" rows={4} maxLength={1500} placeholder="مثال: الاستبدال خلال 7 أيام بالفاتورة، ولا يُستبدل كيس البن بعد فتحه." value={s.storePolicy} onChange={(e) => set({ storePolicy: e.target.value })} /></div>
         </div>
         <div className="panel">
           <h2>بيانات المنشأة</h2>
@@ -140,34 +150,73 @@ export function SettingsPage() {
   );
 }
 
-/** إعلان الرئيسية: صنف جديد أو عرض أو مناسبة، يُحفظ وحده دون بقية الإعدادات */
+/** شرائح الرئيسية: أصناف جديدة أو عروض، تُحفظ وحدها دون بقية الإعدادات */
 function BannerPanel() {
   const { menu, reloadMenu } = useApp();
-  const [b, setB] = useState<Banner>(() => ({ title: '', text: '', target: 'menu', until: '', ...menu!.settings.banner }));
+  const [list, setList] = useState<Banner[]>(() => menu!.settings.banners);
+  const [open, setOpen] = useState(0);
   const [saved, setSaved] = useState(false);
   const act = useAction();
   if (!menu) return null;
-  const set = (p: Partial<Banner>) => { setB({ ...b, ...p }); setSaved(false); };
-  const save = () => void act.run(async () => { await rpc('staff_save_banner', { p: b }); await reloadMenu(); setSaved(true); });
+  const put = (l: Banner[]) => { setList(l); setSaved(false); };
+  const set = (k: number, p: Partial<Banner>) => put(list.map((b, i) => (i === k ? { ...b, ...p } : b)));
+  const move = (k: number, to: number) => { const l = [...list]; const [b] = l.splice(k, 1); l.splice(to, 0, b); put(l); setOpen(to); };
+  const save = () => void act.run(async () => { await rpc('staff_save_banners', { p: list }); await reloadMenu(); setSaved(true); });
   return (
     <div className="panel">
-      <h2>إعلان الرئيسية</h2>
-      <label className="row" style={{ justifyContent: 'flex-start', gap: 8 }}><input type="checkbox" checked={b.enabled} onChange={(e) => set({ enabled: e.target.checked })} /> <b>إظهار الإعلان للعملاء</b></label>
-      <div className="field"><label htmlFor="bn-title">العنوان</label><input id="bn-title" className="input" maxLength={60} placeholder="مثال: وصل البن الجديد" value={b.title} onChange={(e) => set({ title: e.target.value })} /></div>
-      <div className="field"><label htmlFor="bn-text">سطر توضيحي (اختياري)</label><input id="bn-text" className="input" maxLength={120} value={b.text} onChange={(e) => set({ text: e.target.value })} /></div>
-      <div className="row" style={{ gap: 8 }}>
-        <div className="field grow"><label htmlFor="bn-to">يفتح</label>
-          <select id="bn-to" className="input" value={b.target} onChange={(e) => set({ target: e.target.value })}>
-            <option value="menu">القائمة</option><option value="store">المتجر</option>
-            <optgroup label="صنف محدد">{menu.items.map((i) => <option key={i.id} value={'item:' + i.id}>{i.name}</option>)}</optgroup>
-          </select></div>
-        <div className="field grow"><label htmlFor="bn-until">آخر يوم (اختياري)</label><input id="bn-until" className="input num" type="date" value={b.until} onChange={(e) => set({ until: e.target.value })} /></div>
-      </div>
-      {b.title ? <div className="shop" style={{ minHeight: 0, borderRadius: 28, maxWidth: 380, pointerEvents: 'none' }} aria-hidden="true"><BannerCard menu={menu} banner={b} /></div> : null}
-      {b.enabled && b.title && !bannerLive(menu, b) ? <span className="small">لن يظهر الآن: انتهى تاريخه، أو الصنف مخفي أو نفد، أو المتجر بلا منتجات.</span> : null}
+      <h2>شرائح الرئيسية</h2>
+      <span className="small mute">يسحبها العميل تحت طريقة الطلب. الأولى تظهر أولاً، والحد الأعلى ست.</span>
+      {list.map((b, k) => (
+        <div key={k} className="slide-edit">
+          <div className="row" style={{ gap: 8 }}>
+            <button type="button" className="slide-name" aria-expanded={open === k} onClick={() => setOpen(open === k ? -1 : k)}><b>{k + 1}. {b.title || 'شريحة جديدة'}</b>
+              <span className="small mute">{!b.enabled ? 'مخفية' : !b.title ? '' : bannerLive(menu, b) ? 'ظاهرة' : 'لا تظهر الآن: انتهى تاريخها، أو صنفها مخفي أو نفد'}</span></button>
+            <button type="button" className="pill-btn" disabled={k === 0} aria-label={'تقديم الشريحة ' + (k + 1)} onClick={() => move(k, k - 1)}>أعلى</button>
+            <button type="button" className="pill-btn" disabled={k === list.length - 1} aria-label={'تأخير الشريحة ' + (k + 1)} onClick={() => move(k, k + 1)}>أسفل</button>
+          </div>
+          {open === k ? <div className="stack" style={{ gap: 12 }}>
+            <label className="row" style={{ justifyContent: 'flex-start', gap: 8 }}><input type="checkbox" checked={b.enabled} onChange={(e) => set(k, { enabled: e.target.checked })} /> <b>إظهارها للعملاء</b></label>
+            <div className="field"><label htmlFor={'bn-title' + k}>العنوان</label><input id={'bn-title' + k} className="input" maxLength={60} placeholder="مثال: وصل البن الجديد" value={b.title ?? ''} onChange={(e) => set(k, { title: e.target.value })} /></div>
+            <div className="field"><label htmlFor={'bn-text' + k}>سطر توضيحي (اختياري)</label><input id={'bn-text' + k} className="input" maxLength={120} value={b.text ?? ''} onChange={(e) => set(k, { text: e.target.value })} /></div>
+            <div className="row" style={{ gap: 8 }}>
+              <div className="field grow"><label htmlFor={'bn-to' + k}>تفتح</label>
+                <select id={'bn-to' + k} className="input" value={b.target ?? 'menu'} onChange={(e) => set(k, { target: e.target.value })}>
+                  <option value="menu">القائمة</option><option value="store">المتجر</option><option value="rewards">المكافآت</option><option value="profile">الملف الشخصي (يوم الميلاد)</option>
+                  <optgroup label="صنف محدد">{menu.items.map((i) => <option key={i.id} value={'item:' + i.id}>{i.name}</option>)}</optgroup>
+                </select></div>
+              <div className="field grow"><label htmlFor={'bn-until' + k}>آخر يوم (اختياري)</label><input id={'bn-until' + k} className="input num" type="date" value={b.until ?? ''} onChange={(e) => set(k, { until: e.target.value })} /></div>
+            </div>
+            {b.title ? <div className="shop" style={{ minHeight: 0, borderRadius: 32, width: '100%', maxWidth: 380, margin: 0, pointerEvents: 'none' }} aria-hidden="true"><BannerCard menu={menu} banner={b} tone={['latte', 'sage', 'honey', 'rose'][k % 4]} /></div> : null}
+            <button type="button" className="pill-btn" style={{ alignSelf: 'flex-start' }} onClick={() => put(list.filter((_, i) => i !== k))}>حذف الشريحة</button>
+          </div> : null}
+        </div>
+      ))}
       <ErrorBox text={act.error} />
-      <button type="button" className="btn btn-line" style={{ alignSelf: 'flex-start' }} disabled={act.busy} onClick={save}>حفظ الإعلان</button>
-      {saved ? <span className="small" role="status">حُفظ الإعلان.</span> : null}
+      <div className="row" style={{ justifyContent: 'flex-start', gap: 8 }}>
+        <button type="button" className="btn btn-plain" disabled={list.length >= 6} onClick={() => { put([...list, { enabled: true, title: '', text: '', target: 'menu', until: '' }]); setOpen(list.length); }}>أضف شريحة</button>
+        <button type="button" className="btn btn-line" disabled={act.busy} onClick={save}>حفظ الشرائح</button>
+      </div>
+      {saved ? <span className="small" role="status">حُفظت الشرائح.</span> : null}
+    </div>
+  );
+}
+
+/** صورة المقهى في بطاقته بالرئيسية */
+function CafePhoto() {
+  const { menu, reloadMenu } = useApp();
+  const src = useSiteImage(menu?.settings.photo ?? 0);
+  const act = useAction();
+  const send = (work: () => Promise<{ mime: string; data: string }>) => void act.run(async () => { const x = await work(); await rpc('staff_set_site_image', { p_mime: x.mime, p_data: x.data }); await reloadMenu(); });
+  return (
+    <div className="stack">
+      <span className="label">صورة المقهى في الرئيسية (تُقص بالعرض من المنتصف)</span>
+      {src ? <img src={src} alt="صورة المقهى الحالية" style={{ width: '100%', maxWidth: 320, aspectRatio: '8 / 5', borderRadius: 18, objectFit: 'cover' }} /> : null}
+      <div className="row" style={{ justifyContent: 'flex-start', gap: 8 }}>
+        <label className="pill-btn file-btn">{act.busy ? 'جارٍ الرفع' : src ? 'تغيير الصورة' : 'إضافة صورة'}
+          <input type="file" accept="image/*" disabled={act.busy} onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) send(() => shrinkImage(f, 1.6, 1200)); }} /></label>
+        {src ? <button type="button" className="pill-btn" disabled={act.busy} onClick={() => send(async () => ({ mime: '', data: '' }))}>حذف الصورة</button> : null}
+      </div>
+      <ErrorBox text={act.error} />
     </div>
   );
 }
