@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
-import { Icon, Loading } from '../components/ui';
+import { Head, Icon, Loading } from '../components/ui';
 import { api } from '../lib/api';
 import { MONTHS } from '../lib/format';
 import { errorText } from '../lib/pricing';
@@ -21,7 +21,7 @@ export function ProfilePage() {
   if (!menu) return null;
   const gift = menu.settings.birthdayGift;
   if (!session) return (
-    <div className="screen"><h1 className="title">الملف الشخصي</h1>
+    <div className="screen"><Head title="الملف الشخصي" back="/more" />
       <div className="dashed"><span>{gift ? 'سجّل دخولك ثم أضف يوم ميلادك، ولك كوب هدية كل سنة.' : 'سجّل دخولك لتضيف اسمك.'}</span><Link to="/login?next=/profile" className="btn btn-olive">تسجيل الدخول</Link></div></div>
   );
   if (!profile) return <Loading />;
@@ -41,7 +41,7 @@ export function ProfilePage() {
   };
   return (
     <form className="screen profile" onSubmit={submit}>
-      <h1 className="title">الملف الشخصي</h1>
+      <Head title="الملف الشخصي" back="/more" />
       <div className="card stack" style={{ gap: 16 }}>
         <div className="row"><span className="mute">رقم الجوال</span><b dir="ltr" className="num">{session.phone}</b></div>
         <div className="field"><label htmlFor="pf-name">الاسم</label><input id="pf-name" className="input" maxLength={40} autoComplete="given-name" value={name} onChange={(e) => { setName(e.target.value); setMsg(''); }} /></div>

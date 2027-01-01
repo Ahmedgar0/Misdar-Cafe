@@ -20,7 +20,7 @@ export function Waves({ stroke = '#5B643E', className = 'waves' }: { stroke?: st
 }
 
 type IconName = 'home' | 'cup' | 'star' | 'bag' | 'plus' | 'close' | 'pin' | 'bell' | 'down' | 'user' | 'share' | 'check' | 'bean' | 'hot' | 'cold' | 'back'
-  | 'chart' | 'receipt' | 'users' | 'box' | 'gear' | 'clock' | 'pos' | 'next' | 'store' | 'more' | 'list' | 'shield' | 'menu' | 'print' | 'grid' | 'table';
+  | 'chart' | 'receipt' | 'users' | 'box' | 'gear' | 'clock' | 'pos' | 'next' | 'store' | 'more' | 'list' | 'shield' | 'menu' | 'print' | 'grid' | 'table' | 'mail' | 'help' | 'doc' | 'id' | 'logout' | 'gift' | 'out';
 const PATHS: Record<IconName, ReactNode> = {
   home: <path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6h-6v6H5a1 1 0 0 1-1-1v-8z" />,
   cup: <path d="M5 9h11v6a4 4 0 0 1-4 4H9a4 4 0 0 1-4-4V9zM16 10h1.5a2.5 2.5 0 0 1 0 5H16M8 3v3M12 3v3" />,
@@ -53,6 +53,13 @@ const PATHS: Record<IconName, ReactNode> = {
   menu: <path d="M4 7h16M4 12h16M4 17h16" />,
   print: <path d="M7 9V3h10v6M7 17H4v-7h16v7h-3M7 14h10v7H7z" />,
   table: <path d="M3 8h18M5 8v11M19 8v11M8 8l1-4h6l1 4" />,
+  mail: <path d="M3.5 6h17v12h-17zM4 6.5l8 6.5 8-6.5" />,
+  help: <><circle cx="12" cy="12" r="9" /><path d="M14.4 9.4a2.4 2.4 0 1 0-4.3 1.5c.9 1 1.9 1.3 1.9 2.6M12 16.8h.01" /></>,
+  doc: <path d="M6 3h8l4 4v14H6zM14 3v4h4M9 12h6M9 16h6" />,
+  id: <><path d="M3 5.5h18v13H3zM14.5 10H18M14.5 14H18" /><circle cx="8.5" cy="10.3" r="1.8" /><path d="M5.5 15.3a3 3 0 0 1 6 0" /></>,
+  logout: <path d="M14 4H5v16h9M10 12h11M17.5 8.5L21 12l-3.5 3.5" />,
+  gift: <path d="M4 9h16v4H4zM5.5 13v7h13v-7M12 9v11M12 9c-1.5-5-6-4.5-5-1.6.4 1 2 1.6 5 1.6zM12 9c1.5-5 6-4.5 5-1.6-.4 1-2 1.6-5 1.6z" />,
+  out: <path d="M10 5H5v14h14v-5M19 5l-8.5 8.5M13.5 5H19v5.5" />,
   grid: <path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z" />,
 };
 
@@ -62,6 +69,23 @@ export function Icon({ name, size = 22 }: { name: IconName; size?: number }) {
       strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
       {PATHS[name]}
     </svg>
+  );
+}
+
+/** عنوان ثابت أعلى الصفحة، يصير زجاجياً عند التمرير */
+export function Head({ title, back }: { title: string; back?: string }) {
+  const [stuck, setStuck] = useState(false);
+  useEffect(() => {
+    const on = () => setStuck(window.scrollY > 6);
+    on();
+    window.addEventListener('scroll', on, { passive: true });
+    return () => window.removeEventListener('scroll', on);
+  }, []);
+  return (
+    <header className={'head' + (stuck ? ' stuck' : '')}>
+      {back ? <Link to={back} className="head-back" aria-label="رجوع"><Icon name="next" size={22} /></Link> : null}
+      <h1>{title}</h1>
+    </header>
   );
 }
 

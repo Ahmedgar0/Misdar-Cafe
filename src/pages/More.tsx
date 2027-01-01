@@ -2,72 +2,108 @@ import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { ItemArt } from '../components/ItemArt';
 import { Logo } from '../components/Logo';
-import { Icon, Loading } from '../components/ui';
+import { Head, Icon, Loading } from '../components/ui';
 import { api } from '../lib/api';
-import { describeOrderLine, menuSections, reorderLines, sar, storeShown, timeAgo } from '../lib/format';
+import { dayText, describeOrderLine, menuSections, MONTHS, reorderLines, riyadhDay, sar, storeShown, timeAgo } from '../lib/format';
 import { errorText } from '../lib/pricing';
 import type { Order, OrderStatus } from '../lib/types';
 import { useApp } from '../state';
 
 type IconName = Parameters<typeof Icon>[0]['name'];
-const SOCIAL = [['X', 'https://x.com/bunn249'], ['سناب شات', 'https://www.snapchat.com/add/bunn249cafe']] as const;
+const SOCIAL = [['إكس', 'https://x.com/bunn249', '@bunn249'], ['سناب شات', 'https://www.snapchat.com/add/bunn249cafe', 'bunn249cafe']] as const;
 
 function Row({ to, icon, title, sub }: { to: string; icon: IconName; title: string; sub?: string }) {
   return (
     <Link to={to} className="more-row">
-      <span className="more-ic"><Icon name={icon} size={20} /></span>
-      <span className="grow"><b>{title}</b>{sub ? <span>{sub}</span> : null}</span>
-      <Icon name="next" size={18} />
+      <span className="more-ic"><Icon name={icon} size={25} /></span>
+      <span className="more-in"><span className="grow"><b>{title}</b>{sub ? <span>{sub}</span> : null}</span><Icon name="next" size={19} /></span>
     </Link>
   );
 }
-const Group = ({ title, children }: { title: string; children: ReactNode }) => <section><h2 className="section-title">{title}</h2><div className="card more-list">{children}</div></section>;
+const Group = ({ title, children }: { title: string; children: ReactNode }) => <section className="more-group"><h2>{title}</h2><div className="card more-list">{children}</div></section>;
+
+/** نسبة اكتمال الملف: الجوال والاسم ويوم الميلاد */
+function Ring({ value }: { value: number }) {
+  return (
+    <span className="ring">
+      <svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="28" /><circle cx="32" cy="32" r="28" pathLength={100} strokeDasharray={`${value} 100`} /></svg>
+      <b className="num">{value}%</b>
+    </span>
+  );
+}
 
 export function More() {
   const { menu, session, setSession, loyalty, profile } = useApp();
   const [sure, setSure] = useState(false);
   if (!menu) return null;
   const s = menu.settings;
+  const born = profile?.birthMonth != null;
+  const done = profile ? [34, profile.name ? 33 : 0, born ? 33 : 0].reduce((a, b) => a + b, 0) : 100;
+  const missing = profile ? [profile.name ? '' : 'اسمك', born ? '' : 'يوم ميلادك'].filter(Boolean).join(' و') : '';
+  const gift = s.birthdayGift;
   return (
-    <div className="screen" style={{ gap: 22 }}>
-      <div className="row"><h1 className="title">المزيد</h1><Logo height={44} /></div>
+    <div className="screen more">
+      <Head title="المزيد" />
       {session ? (
-        <div className="card">
-          <div className="row"><b style={{ fontSize: 18 }}>{profile?.name || 'حسابك'}</b><span dir="ltr" className="num mute">{session.phone}</span></div>
-          <div className="stats">
-            <Link to="/rewards"><b className="num">{loyalty?.points ?? 0}</b><span>نقطة</span></Link>
-            <Link to="/rewards"><b className="num">{loyalty?.stamps ?? 0}/{s.stampsForFree}</b><span>ختم</span></Link>
-            <Link to="/orders"><Icon name="receipt" size={24} /><span>طلباتي</span></Link>
-          </div>
+        <div className="card tiles">
+          <Link to="/rewards"><Icon name="star" size={30} /><b className="num">{loyalty?.points ?? 0}</b><span>نقاطي</span></Link>
+          <Link to="/rewards"><Icon name="bean" size={30} /><b className="num" dir="ltr">{loyalty?.stamps ?? 0} / {s.stampsForFree}</b><span>أختامي</span></Link>
+          {gift
+            ? <Link to="/profile"><Icon name="gift" size={30} /><b>{born ? `${profile!.birthDay} ${MONTHS[profile!.birthMonth! - 1]}` : 'أضف يومك'}</b><span>هدية الميلاد</span></Link>
+            : <Link to="/orders"><Icon name="receipt" size={30} /><b>طلباتي</b><span>تابعها أو أعدها</span></Link>}
         </div>
       ) : (
-        <div className="hero"><div className="inner">
-          <h2 style={{ fontSize: 20, fontWeight: 800 }}>سجّل دخولك برقم جوالك</h2>
-          <span className="soft small">تُحفظ به أختامك ونقاطك وطلباتك.</span>
-          <Link to="/login?next=/more" className="btn btn-light" style={{ alignSelf: 'flex-start' }}>تسجيل الدخول</Link>
-        </div></div>
+        <div className="card join">
+          <span className="join-text"><b>سجّل دخولك برقم جوالك</b><span>تُحفظ به أختامك ونقاطك وطلباتك.</span></span>
+          <Link to="/login?next=/more" className="btn btn-olive btn-block">تسجيل الدخول</Link>
+        </div>
       )}
-      <Group title="خدماتك">
-        {session ? <Row to="/profile" icon="user" title="الملف الشخصي" sub={s.birthdayGift && profile?.birthMonth == null ? 'أضف يوم ميلادك ولك كوب هدية' : 'اسمك وبياناتك'} /> : null}
-        <Row to="/rewards" icon="star" title="مكافآتي" sub={'كوب مجاني بعد كل ' + s.stampsForFree + ' أختام'} />
-        <Row to="/orders" icon="list" title="طلباتي" sub="تابعها أو أعد طلبها" />
+      {session && profile && done < 100 ? (
+        <Link to="/profile" className="card fill">
+          <Ring value={done} />
+          <span className="grow"><b>أكمل ملفك الشخصي</b><span>أضف {missing}{gift && !born ? '، ولك كوب هدية كل سنة' : ''}</span></span>
+          <Icon name="next" size={19} />
+        </Link>
+      ) : null}
+      <Group title="الخدمات">
+        <Row to="/rewards" icon="cup" title="مكافآتي" sub={'كوب مجاني بعد كل ' + s.stampsForFree + ' أختام'} />
+        <Row to="/orders" icon="receipt" title="طلباتي" sub="تابعها أو أعد طلبها" />
         {storeShown(menu) ? <Row to="/store" icon="store" title="المتجر" sub="بن وأوانٍ تستلمها من المقهى" /> : null}
-        <Row to="/feedback" icon="bean" title="شاركنا ملاحظتك" sub="تصل إلى الإدارة مباشرة" />
       </Group>
-      <Group title="المساعدة">
-        <Row to="/info" icon="pin" title="أوقات العمل والتواصل" />
-        <Row to="/faq" icon="list" title="الأسئلة الشائعة" />
-        <Row to="/terms" icon="receipt" title="الشروط والأحكام" />
+      <Group title="الدعم">
+        <Row to="/feedback" icon="mail" title="شاركنا ملاحظتك" sub="تصل إلى إدارة المقهى مباشرة" />
+        <Row to="/info" icon="pin" title="أوقات العمل والتواصل" sub={s.hours.enabled ? 'اليوم: ' + dayText(s.hours.days[riyadhDay()]) : 'موقعنا وطرق التواصل'} />
+        <Row to="/faq" icon="help" title="الأسئلة الشائعة" sub="الطلب والدفع والمكافآت" />
+      </Group>
+      <Group title="الشروط والسياسات">
+        <Row to="/terms" icon="doc" title="الشروط والأحكام" />
         <Row to="/privacy" icon="shield" title="سياسة الخصوصية" />
       </Group>
-      <section>
-        <h2 className="section-title">تابعنا</h2>
-        <div className="two" style={{ marginTop: 10 }}>{SOCIAL.map(([n, u]) => <a key={n} className="btn btn-soft" href={u} target="_blank" rel="noreferrer">{n}</a>)}</div>
-      </section>
-      {session ? (sure
-        ? <div className="two"><button type="button" className="btn btn-ink" onClick={() => { setSession(null); setSure(false); }}>نعم، سجّل الخروج</button><button type="button" className="btn btn-soft" onClick={() => setSure(false)}>تراجع</button></div>
-        : <button type="button" className="btn-text" style={{ alignSelf: 'center' }} onClick={() => setSure(true)}>تسجيل الخروج</button>) : null}
-      {s.legalName || s.crNumber ? <span className="small mute" style={{ textAlign: 'center' }}>{[s.legalName, s.crNumber ? 'سجل تجاري ' + s.crNumber : ''].filter(Boolean).join(' · ')}</span> : null}
+      <Group title="تابعنا">
+        {SOCIAL.map(([n, u, h], i) => (
+          <a key={n} className="more-row" href={u} target="_blank" rel="noreferrer">
+            <span className="more-ic">{i ? <svg aria-hidden="true" width="25" height="25" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinejoin="round"><path d="M12 3.2c3 0 4.7 2 4.7 4.8v2l1.8-.3c.9 0 1 1 .2 1.4l-1.7.9c.5 2 1.9 3.200 3.500 3.700.5.3.2 1-.6 1.200l-1.500.4-.5 1.300c-1.900-.3-2.700.1-3.700.8-1.400 1-3 1-4.400 0-1-.7-1.800-1.100-3.700-.8l-.5-1.300-1.500-.4c-.8-.2-1.100-.9-.6-1.200 1.600-.5 3-1.700 3.500-3.700l-1.700-.9c-.8-.4-.7-1.400.2-1.400l1.800.3V8c0-2.800 1.700-4.800 4.700-4.800z" /></svg> : <svg aria-hidden="true" width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round"><path d="M4.500 4l15 16M19 4L5 20" /></svg>}</span>
+            <span className="more-in"><span className="grow"><b>{n}</b><span dir="ltr">{h}</span></span><Icon name="out" size={18} /></span>
+          </a>
+        ))}
+      </Group>
+      {session ? (
+        <Group title="الحساب">
+          <Row to="/profile" icon="id" title="الملف الشخصي" sub={profile?.name || 'اسمك ويوم ميلادك'} />
+          {sure ? (
+            <div className="bye"><b>تسجيل الخروج من هذا الجهاز؟</b><div className="two"><button type="button" className="btn btn-red" onClick={() => { setSession(null); setSure(false); }}>سجّل الخروج</button><button type="button" className="btn btn-soft" onClick={() => setSure(false)}>تراجع</button></div></div>
+          ) : (
+            <button type="button" className="more-row red" onClick={() => setSure(true)}>
+              <span className="more-ic"><Icon name="logout" size={25} /></span><span className="more-in"><span className="grow"><b>تسجيل الخروج</b><span dir="ltr" className="num">{session.phone}</span></span></span>
+            </button>
+          )}
+        </Group>
+      ) : null}
+      <footer className="more-foot">
+        <Logo height={46} />
+        <span>صُنع بحب في الرياض</span>
+        {s.legalName || s.crNumber ? <span className="small mute">{[s.legalName, s.crNumber ? 'سجل تجاري ' + s.crNumber : ''].filter(Boolean).join(' · ')}</span> : null}
+      </footer>
     </div>
   );
 }
@@ -160,7 +196,7 @@ export function Feedback() {
   );
   return (
     <form className="screen" onSubmit={submit}>
-      <h1 className="title">شاركنا ملاحظتك</h1>
+      <Head title="شاركنا ملاحظتك" back="/more" />
       <p className="mute">تصل إلى إدارة المقهى مباشرة، ولا تُنشر.</p>
       <fieldset className="card rate">
         <legend className="section-title">كيف كانت تجربتك؟</legend>
@@ -194,7 +230,7 @@ export function Faq() {
   ];
   return (
     <div className="screen">
-      <h1 className="title">الأسئلة الشائعة</h1>
+      <Head title="الأسئلة الشائعة" back="/more" />
       <div className="card faq">{list.map(([q, a]) => <details key={q}><summary>{q}<Icon name="plus" size={18} /></summary><p>{a}</p></details>)}</div>
       <Link to="/feedback" className="card-sage row" style={{ textDecoration: 'none', color: 'inherit' }}><b>لم تجد جوابك؟ اكتب لنا</b><Icon name="next" size={18} /></Link>
     </div>

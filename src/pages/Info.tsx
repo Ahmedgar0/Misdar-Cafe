@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom';
+import { Head } from '../components/ui';
 import { DAYS, dayText, riyadhDay, sar, storeShown } from '../lib/format';
 import { useApp } from '../state';
 
@@ -14,7 +15,7 @@ export function Info() {
   const today = riyadhDay();
   return (
     <div className="screen">
-      <h1 className="title">أوقات العمل والتواصل</h1>
+      <Head title="أوقات العمل والتواصل" back="/more" />
       {s.hours.enabled ? (
         <div className="card">
           <div className="row" style={{ paddingBottom: 8 }}><h2 className="section-title">أوقات العمل</h2><span className="tag">{s.openNow ? 'مفتوح الآن' : s.ordersPaused ? 'الطلب متوقف مؤقتاً' : 'مغلق الآن'}</span></div>
@@ -51,7 +52,7 @@ export function Privacy() {
   const contact = [s.phone, s.whatsapp && s.whatsapp !== s.phone ? 'واتساب ' + s.whatsapp : '', s.email].filter(Boolean).join('، ');
   return (
     <div className="screen" style={{ gap: 14 }}>
-      <h1 className="title">سياسة الخصوصية</h1>
+      <Head title="سياسة الخصوصية" back="/more" />
       <p>توضح هذه الصفحة ما يحفظه موقع {s.storeName} عنك ولماذا.</p>
       <h2 className="section-title">ما نحفظه</h2>
       <p>إن طلبت من طاولتك دون تسجيل دخول، نحفظ الطلب ورقم الطاولة فقط. وإن سجّلت دخولك، نحفظ رقم جوالك وطلباتك وأختامك ونقاطك، واسمك ويوم ميلادك وشهره إن أضفتهما. وإن أرسلت ملاحظة، نحفظ نصها وتقييمك ورقمك إن كتبته.</p>
@@ -74,7 +75,7 @@ export function Terms() {
   const contact = [s.phone, s.whatsapp && s.whatsapp !== s.phone ? 'واتساب ' + s.whatsapp : '', s.email].filter(Boolean).join('، ');
   return (
     <div className="screen" style={{ gap: 14 }}>
-      <h1 className="title">الشروط والأحكام</h1>
+      <Head title="الشروط والأحكام" back="/more" />
       <p>تسري هذه الشروط على كل طلب من موقع {s.storeName}{s.legalName ? '، التابع لمنشأة ' + s.legalName : ''}{s.crNumber ? ' (سجل تجاري ' + s.crNumber + ')' : ''}.</p>
       <h2 className="section-title">الطلب والأسعار</h2>
       <p>الأسعار بالريال السعودي{s.vatEnabled ? '، وتشمل ضريبة القيمة المضافة' : ''}. يلزمك السعر الظاهر في السلة عند إرسال الطلب. وإن نفد صنف بعد طلبك، نتواصل معك لتستبدله أو تلغيه.</p>
