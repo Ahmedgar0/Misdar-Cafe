@@ -9,6 +9,7 @@ function productOf(i: Pick<Item, 'name' | 'hot' | 'cold'>): string {
   const n = norm(i.name);
   const has = (...w: string[]) => w.some((x) => n.includes(x));
   if (/(^|\s)(ال)?بن(\s|$)|محصول|محاصيل/.test(n)) return 'bag';
+  if (n.includes('صينية')) return 'tray';
   if (/فنج[اي]|فناج/.test(n)) return 'fanajin-2';
   if (has('سودانية')) return 'jebena-2';
   if (has('جبن')) return 'pot-2';

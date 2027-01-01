@@ -20,8 +20,8 @@ export const GREETING: Record<DayPart, [string, string]> = {
 const PICKS: Record<DayPart, RegExp[]> = {
   morning: [/شاي.*حليب/, /لقيمات/, /مقنن/, /لاتيه/],
   noon: [/سبانيش|مثلج|بارد/, /امريكانو/, /ماتشا/, /كوكيز/],
-  evening: [/باسط/, /مقنن/, /لقيمات/],
-  night: [/باسط/, /شاي احمر/, /لقيمات/, /كابتشينو/],
+  evening: [/صينية/, /باسط/, /مقنن/, /لقيمات/],
+  night: [/صينية/, /باسط/, /شاي احمر/, /لقيمات/, /كابتشينو/],
 };
 export const sellable = (i: Item): boolean => i.available && i.sizes.some(onSale);
 
