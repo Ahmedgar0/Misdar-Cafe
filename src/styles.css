@@ -670,8 +670,8 @@ textarea.input { padding: 12px 14px; min-height: 92px; line-height: 1.6; resize:
 .rounds { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 30px 12px; }
 .rounds a { color: var(--ink); text-align: center; text-decoration: none; display: flex; flex-direction: column; align-items: center; gap: 14px; }
 .rounds b { font-size: 15px; font-weight: 700; }
-.round { width: min(128px, 84%); aspect-ratio: 1; border-radius: 50%; position: relative; }
-.round img { position: absolute; inset: -9%; width: 118%; height: 118%; object-fit: contain; }
+.rounds .round { width: min(128px, 84%); aspect-ratio: 1; border-radius: 50%; position: relative; }
+.rounds .round img { position: absolute; inset: -9%; width: 118%; height: 118%; object-fit: contain; }
 .round.sun, .round.sage { background: var(--sun-soft); }
 .rounds a:last-child:nth-child(odd) { grid-column: 1 / -1; }
 .rounds a:last-child:nth-child(odd) .round { width: 128px; }
@@ -698,6 +698,69 @@ textarea.input { padding: 12px 14px; min-height: 92px; line-height: 1.6; resize:
 .prod .price.gone { color: #574d38; font-weight: 600; }
 .prod .price svg { color: var(--olive); }
 .prod .price.gone::before { background: #e6dac3; box-shadow: none; }
+
+/* لحظة الجبنة، والرئيسية المتغيرة مع اليوم */
+.stage { transition: background 0.6s; }
+.stage.morning { background: linear-gradient(115deg, #fffaf0 0%, #f5e6c8 100%); }
+.stage.noon { background: linear-gradient(115deg, #fffdf6 0%, #efe8d2 100%); }
+.stage.evening { background: linear-gradient(115deg, #fdf1e0 0%, #ecd0aa 100%); }
+.stage.night { background: radial-gradient(circle at 24% 30%, #fbecca 0%, rgba(251, 236, 202, 0) 52%), linear-gradient(115deg, #f8efdd 0%, #e6d3b2 100%); }
+.pour { position: absolute; inset: 16px auto 16px 14px; width: 49%; height: calc(100% - 22px); overflow: visible; }
+.pour-pot { transform-box: view-box; transform-origin: 300px 540px; }
+.pour-full { opacity: 0; }
+.pour-stream { fill: none; stroke: #3d1f0e; stroke-width: 11; stroke-linecap: round; stroke-dasharray: 1 2; stroke-dashoffset: 1; opacity: 0; }
+.pour-steam { opacity: 0; fill: none; stroke: #fff; stroke-width: 15; stroke-linecap: round; filter: blur(5px); }
+.pour-steam path { animation: steam 3.6s ease-in-out infinite; }
+.pour-steam path + path { animation-delay: -1.7s; }
+.pour.end .pour-full, .pour.end .pour-steam { opacity: 1; }
+.pour.go .pour-pot { animation: pour-tilt 4.3s cubic-bezier(0.45, 0.05, 0.35, 1) both; }
+.pour.go .pour-shadow { animation: pour-shade 4.3s both; }
+.pour.go .pour-full { animation: pour-rise 0.9s 2s ease-out forwards; }
+.pour.go .pour-stream { animation: pour-run 4.3s linear both; }
+.pour.go .pour-steam { animation: pour-rise 1.2s 3.1s forwards; }
+@keyframes pour-tilt { 0%, 100% { transform: none; } 26%, 68% { transform: translate(-108px, -208px) rotate(48deg); } }
+@keyframes pour-shade { 0%, 100% { opacity: 1; } 26%, 68% { opacity: 0.25; } }
+@keyframes pour-run { 0%, 26% { opacity: 0; stroke-dashoffset: 1; } 27% { opacity: 1; stroke-dashoffset: 1; } 32%, 64% { opacity: 1; stroke-dashoffset: 0; } 70% { opacity: 1; stroke-dashoffset: -1; } 71%, 100% { opacity: 0; stroke-dashoffset: -1; } }
+@keyframes pour-rise { to { opacity: 1; } }
+@keyframes steam { 0% { opacity: 0; transform: translateY(26px); } 45% { opacity: 0.9; } 100% { opacity: 0; transform: translateY(-34px); } }
+
+@media (max-width: 379px) { .slide-cta { padding: 0 15px; gap: 9px; font-size: 13px; } .pour { inset-inline-end: auto; left: 8px; width: 47%; } .hero.with-cup .inner { padding-inline-end: 104px; } .hero.with-cup .cupfill { width: 92px; height: 129px; } }
+
+/* طلبك المعتاد */
+.usual { margin: 14px 20px 0; padding: 12px 12px 12px 14px; border-radius: 28px; background: var(--surf); box-shadow: 0 10px 26px rgba(74, 82, 48, 0.1); display: flex; align-items: center; gap: 12px; }
+.usual-art { flex-shrink: 0; display: flex; }
+.usual-art .art { width: 56px; height: 56px; border-radius: 50%; background: #f2f1e3; overflow: hidden; }
+.usual-art .art + .art { margin-inline-start: -22px; box-shadow: 0 0 0 3px var(--surf); }
+.usual-art .art.photo img { border-radius: 0; }
+.usual .grow { min-width: 0; display: flex; flex-direction: column; gap: 2px; font-size: 12.5px; color: var(--mute); }
+.usual .grow b { font-size: 15px; font-weight: 800; color: var(--ink); }
+.usual .grow span { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.usual button { flex-shrink: 0; min-height: 52px; padding: 0 18px; border: 0; border-radius: 999px; background: var(--olive); color: #fff; font-size: 13.5px; font-weight: 700; line-height: 1.35; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+.usual button .num { font-size: 11.5px; font-weight: 500; }
+
+/* الكوب الذي يمتلئ */
+.cupfill { position: absolute; z-index: 1; bottom: 18px; inset-inline-end: 20px; width: 104px; height: 146px; }
+.hero.with-cup .inner { padding-inline-end: 118px; min-height: 140px; }
+.tab-hero .cupfill { bottom: 22px; inset-inline-end: 22px; width: 112px; height: 157px; }
+.cup-level { transition: transform 1.8s cubic-bezier(0.3, 0.8, 0.3, 1); }
+.cup-wave { animation: cup-wave 3.2s linear infinite; }
+.cup-steam { opacity: 0; transition: opacity 0.8s 1.4s; fill: none; stroke: #f5efe4; stroke-width: 4; stroke-linecap: round; }
+.cupfill.full .cup-steam { opacity: 0.8; }
+.cupfill.full .cup-steam path { animation: cup-steam 2.8s ease-in-out infinite; }
+.cup-steam path:nth-child(2) { animation-delay: -1s !important; }
+.cup-steam path:nth-child(3) { animation-delay: -1.9s !important; }
+@keyframes cup-wave { to { transform: translateX(75px); } }
+@keyframes cup-steam { 0% { opacity: 0; transform: translateY(8px); } 50% { opacity: 1; } 100% { opacity: 0; transform: translateY(-8px); } }
+
+/* الإضافة المقترحة في السلة */
+.pair h2 { padding: 0 6px; font-size: 15px; font-weight: 700; }
+.pair > div { margin-top: 10px; display: flex; flex-direction: column; gap: 8px; }
+.pair button { width: 100%; min-height: 76px; padding: 8px 14px 8px 12px; border: 1px dashed #c3bb9f; border-radius: 24px; background: rgba(255, 252, 246, 0.6); color: var(--ink); text-align: start; display: flex; align-items: center; gap: 12px; }
+.pair .art { width: 58px; height: 58px; }
+.pair .grow { display: flex; flex-direction: column; gap: 2px; font-size: 12.5px; color: var(--mute); }
+.pair .grow b { font-size: 15px; font-weight: 700; color: var(--ink); }
+.pair .plus { width: 42px; height: 42px; border-radius: 50%; background: var(--olive); color: #fff; display: grid; place-items: center; }
+@media (prefers-reduced-motion: reduce) { .pour *, .cupfill * { animation: none !important; transition: none !important; } .pour-steam path { opacity: 0.6; } }
 
 /* المزيد */
 .head { position: sticky; z-index: 12; top: 0; margin: -20px -20px 0; padding: 18px 60px 14px; min-height: 68px; display: grid; place-items: center; transition: background 0.2s; }

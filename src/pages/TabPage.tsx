@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
+import { CupFill } from '../components/CupFill';
 import { ItemArt } from '../components/ItemArt';
 import { Logo } from '../components/Logo';
 import { CancelButton, Icon, Loading, WaiterButton, Waves } from '../components/ui';
@@ -94,7 +95,7 @@ export function TabPage() {
           <p>{sub}</p>
           {live && current ? <div className="track" role="img" aria-label={'المرحلة ' + Math.max(step, 0) + ' من 3'}>{[1, 2, 3].map((x) => <span key={x} className={x <= step ? 'on' : ''} />)}</div> : null}
         </div>
-        {heroItem ? <ItemArt item={heroItem} eager /> : null}
+        {live && current ? <CupFill level={step} /> : heroItem ? <ItemArt item={heroItem} eager /> : null}
       </div>
 
       {error ? <div className="error" role="alert">{error}</div> : null}

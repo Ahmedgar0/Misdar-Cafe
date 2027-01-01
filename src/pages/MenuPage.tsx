@@ -6,7 +6,7 @@ import { ItemSheet } from '../components/ItemSheet';
 import { ServiceSheet } from '../components/ServiceSheet';
 import { ClosedNotice, Icon, WaiterButton } from '../components/ui';
 import { describeCartLine, menuSections, nutritionText, priceFrom, sar, serviceSummary, onSale } from '../lib/format';
-import { defaultChoices } from '../lib/pricing';
+import { quickLine } from '../lib/moment';
 import type { Item } from '../lib/types';
 import { useApp } from '../state';
 
@@ -81,9 +81,8 @@ export function MenuPage({ kind = 'menu' }: { kind?: 'menu' | 'store' }) {
   const all = sections.flatMap((c) => c.items);
   // ما له حجم واحد وتقديم واحد يُضاف بضغطة، وغيره يفتح صفحته ليختار
   const quick = (item: Item) => {
-    const priced = item.sizes.map((z, k) => ({ z, k })).filter((x) => onSale(x.z));
-    if (priced.length !== 1 || (item.hot && item.cold)) { setOpen(item); return; }
-    const line = { itemId: item.id, sizeIndex: priced[0].k, temp: null, note: '', qty: 1, choices: defaultChoices(menu, item, null) };
+    const line = quickLine(menu, item);
+    if (!line) { setOpen(item); return; }
     addLines([line]);
     const v = describeCartLine(menu, { ...line, key: '' });
     setAdded({ item, text: v ? v.title + (v.meta ? '، ' + v.meta : '') : item.name });

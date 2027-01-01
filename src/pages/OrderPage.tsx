@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
+import { CupFill } from '../components/CupFill';
 import { ReadyAlert } from '../components/ReadyAlert';
 import { CancelButton, Loading, WaiterButton, Waves } from '../components/ui';
 import { api } from '../lib/api';
@@ -20,9 +21,9 @@ function headline(o: Order): { title: string; text: string } {
       return { title: 'بانتظار تأكيد الكاشير', text: 'يؤكد طلبك خلال لحظات، ثم يبدأ التحضير. هذه الصفحة تتحدث وحدها.' };
     case 'new':
     case 'preparing':
-      if (o.serviceType === 'dinein') return { title: 'استلمنا طلبك', text: 'نحضّره الآن ونقدّمه على طاولة ' + o.table + '.' };
+      if (o.serviceType === 'dinein') return { title: o.status === 'preparing' ? 'نحضّر طلبك' : 'استلمنا طلبك', text: 'نحضّره الآن ونقدّمه على طاولة ' + o.table + '.' };
       return {
-        title: 'استلمنا طلبك',
+        title: o.status === 'preparing' ? 'نحضّر طلبك' : 'استلمنا طلبك',
         text: o.pickup === '15' || o.pickup === '30'
           ? 'نجهّزه بتغليف سفري ليكون جاهزاً قرابة ' + pickupAt(o) + '. استلمه من منصة الاستلام.'
           : 'نحضّره الآن بتغليف سفري. استلمه من منصة الاستلام.',
@@ -73,6 +74,7 @@ export function OrderPage() {
 
   const h = headline(order);
   const stage = order.status === 'ready' || order.status === 'done' ? 2 : order.status === 'preparing' ? 1 : order.status === 'new' ? 0 : -1;
+  const cup = stage >= 0 ? stage + 1 : order.status === 'held' || order.status === 'waiting_arrival' ? 0 : null;
   const needTable = order.status === 'waiting_arrival' && order.serviceType === 'dinein';
   const tableNo = parseInt(table, 10);
 
@@ -107,11 +109,12 @@ export function OrderPage() {
 
   return (
     <div className="screen" style={{ paddingTop: 32, gap: 18 }}>
-      <div className="hero" style={{ padding: '26px 22px' }}>
+      <div className={'hero' + (cup == null ? '' : ' with-cup')} style={{ padding: '26px 22px' }}>
         <Waves />
+        {cup == null ? null : <CupFill level={cup} />}
         <div className="inner" style={{ gap: 8 }}>
           <span className="small soft">رقم الطلب</span>
-          <span dir="ltr" className="ltr num" style={{ fontSize: 44, fontWeight: 700, lineHeight: 1, textAlign: 'right' }}>{order.number}</span>
+          <span dir="ltr" className="ltr num" style={{ fontSize: cup == null ? 44 : 'clamp(30px, 10vw, 42px)', fontWeight: 700, lineHeight: 1.05, textAlign: 'right', whiteSpace: 'nowrap' }}>{order.number}</span>
           <h1 style={{ fontSize: 20, fontWeight: 600 }} role="status">{h.title}</h1>
           <p style={{ fontSize: 13, color: '#E3E6DA' }}>{h.text}</p>
         </div>

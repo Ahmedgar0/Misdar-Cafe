@@ -1,13 +1,15 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { ItemArt } from '../components/ItemArt';
+import { ItemSheet } from '../components/ItemSheet';
 import { JoinPanel } from '../components/JoinPanel';
 import { ServiceSheet } from '../components/ServiceSheet';
 import { ClosedNotice, Icon, ServiceBar, Sheet, Waves } from '../components/ui';
 import { api } from '../lib/api';
-import { describeCartLine, sar } from '../lib/format';
+import { describeCartLine, priceFrom, sar } from '../lib/format';
 import { computeTotals, errorText, freeCupReady, needsArrival } from '../lib/pricing';
-import type { FreeCup, PayMethod } from '../lib/types';
+import { dayPart, pairing, quickLine } from '../lib/moment';
+import type { FreeCup, Item, PayMethod } from '../lib/types';
 import { useApp } from '../state';
 import { PK } from '../lib/pay';
 
@@ -15,7 +17,7 @@ import { PK } from '../lib/pay';
 const ONLINE = !!PK || api.mode === 'demo';
 
 export function Cart() {
-  const { menu, cart, removeLine, setQty, clearCart, dropped, clearDropped, reloadMenu, service, setService, session, loyalty, refreshMe, setLastOrderId, tab, setTab } = useApp();
+  const { menu, cart, addLines, removeLine, setQty, clearCart, dropped, clearDropped, reloadMenu, service, setService, session, loyalty, refreshMe, setLastOrderId, tab, setTab } = useApp();
   const nav = useNavigate();
   const [svcOpen, setSvcOpen] = useState(false);
   const [usePoints, setUsePoints] = useState(false);
@@ -24,6 +26,7 @@ export function Cart() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [join, setJoin] = useState(false);
+  const [pick, setPick] = useState<Item | null>(null);
 
   const views = menu ? cart.map((l) => ({ l, v: describeCartLine(menu, l) })) : [];
   useEffect(() => { void reloadMenu(); }, [reloadMenu]);
@@ -31,6 +34,7 @@ export function Cart() {
   if (!menu) return null;
   const s = menu.settings;
   const lines = views.filter((x) => x.v);
+  const pair = pairing(menu, lines.map((x) => x.l), dayPart());
   const l = loyalty ?? { stamps: 0, points: 0 };
   // طلب من الطاولة: يدخل في حسابها المفتوح ويُدفع مرة واحدة في النهاية، دون تسجيل دخول
   const atTable = service.type === 'dinein' && service.table != null;
@@ -158,6 +162,17 @@ export function Cart() {
         ) : null}
       </div>
 
+      {pair ? (
+        <section className="pair" aria-label="إضافة مقترحة">
+          <h2>{pair.kind === 'sweet' ? 'ما رأيك بشيء حلو معه؟' : 'وماذا تشرب معه؟'}</h2>
+          <div>{pair.items.map((i) => (
+            <button key={i.id} type="button" aria-label={'أضف ' + i.name + '، ' + priceFrom(i)} onClick={() => { const q = quickLine(menu, i); if (q) addLines([q]); else setPick(i); }}>
+              <ItemArt item={i} /><span className="grow"><b>{i.name}</b><span className="num">{priceFrom(i)}</span></span><span className="plus"><Icon name="plus" size={18} /></span>
+            </button>
+          ))}</div>
+        </section>
+      ) : null}
+
       {ready ? (
         <div className="hero" style={{ borderRadius: 22, padding: 18 }}>
           <Waves />
@@ -219,6 +234,7 @@ export function Cart() {
           <JoinPanel table={service.table!} onBrowse={() => setJoin(false)} onJoin={() => { setService({ joined: true }); setJoin(false); void submit(true); }} />
         </Sheet>
       ) : null}
+      {pick ? <ItemSheet item={pick} initialTemp={null} onClose={() => setPick(null)} /> : null}
       {svcOpen ? <ServiceSheet onClose={() => setSvcOpen(false)} /> : null}
     </div>
   );

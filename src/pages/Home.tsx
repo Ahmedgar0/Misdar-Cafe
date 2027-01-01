@@ -4,25 +4,25 @@ import { Footer } from '../components/Footer';
 import { BannerRail } from '../components/Banner';
 import { CafeCard } from '../components/CafeCard';
 import { categoryLook, ItemArt, productSrc } from '../components/ItemArt';
+import { JebenaPour } from '../components/JebenaPour';
 import { ItemSheet } from '../components/ItemSheet';
 import { Logo } from '../components/Logo';
 import { ServiceSheet } from '../components/ServiceSheet';
 import { ActiveOrders, ClosedNotice, Icon, StampRow, WaiterButton, Waves } from '../components/ui';
 import { api } from '../lib/api';
-import { describeOrderLine, menuSections, onSale, priceFrom, reorderLines, sar, serviceSummary, storeShown, stampMessage } from '../lib/format';
+import { describeCartLine, menuSections, priceFrom, sar, serviceSummary, storeShown, stampMessage } from '../lib/format';
+import { dayPart, GREETING, heroItems, usualOrder } from '../lib/moment';
 import type { Item, Order } from '../lib/types';
 import { useApp } from '../state';
 
 export function Home() {
-  const { menu, session, loyalty, service, addLines, tab } = useApp();
+  const { menu, session, loyalty, profile, service, addLines, tab } = useApp();
   const nav = useNavigate();
   const [svcOpen, setSvcOpen] = useState(false);
   const [open, setOpen] = useState<Item | null>(null);
   const [orders, setOrders] = useState<Order[]>([]);
   const [slide, setSlide] = useState(0);
   const rail = useRef<HTMLDivElement>(null);
-  const last = orders.find((x) => x.lines.length > 0 && x.status !== 'cancelled') ?? null;
-
   useEffect(() => {
     if (!session) { setOrders([]); return; }
     let alive = true;
@@ -32,26 +32,15 @@ export function Home() {
     return () => { alive = false; window.clearInterval(h); };
   }, [session]);
 
-  // «طلبك الأخير» يصل بعد التحميل ويدخل أولاً، فنعيد الشريط إلى بدايته
-  const lastId = last?.id;
-  useEffect(() => { if (lastId) rail.current?.scrollTo({ left: 0 }); }, [lastId]);
-
   if (!menu) return null;
   const s = menu.settings;
   const sections = menuSections(menu);
-  const sellable = (i: Item) => i.available && i.sizes.some(onSale);
-  const orderable = sections.flatMap((c) => c.items).filter(sellable);
-  const goods = menuSections(menu, 'store').flatMap((c) => c.items).filter(sellable);
-  const featured = [...orderable, ...goods].filter((i) => i.featured).slice(0, 5);
-  const heroes = featured.length ? featured : orderable.slice(0, 3);
-  const lastItem = last ? menu.items.find((i) => i.id === last.lines[0].itemId) ?? null : null;
-  const slides = heroes.length + (last && lastItem ? 1 : 0);
+  const part = dayPart();
+  const { opener, items: heroes } = heroItems(menu, part);
+  const usual = usualOrder(menu, orders);
+  const slides = heroes.length + (opener ? 1 : 0);
+  const [hello, line] = GREETING[part];
 
-  const reorder = () => {
-    if (!last) return;
-    addLines(reorderLines(menu, last));
-    nav('/cart');
-  };
   const go = (k: number) => {
     const el = rail.current?.children[k] as HTMLElement | undefined;
     rail.current?.scrollTo({ left: el ? el.offsetLeft : 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
@@ -66,8 +55,8 @@ export function Home() {
     <div className="home">
       <header className="top">
         <Logo height={51} />
-        {session && loyalty ? (
-          <Link to="/rewards" className="pill"><b className="num">{loyalty.points}</b> نقطة</Link>
+        {session ? (
+          <Link to="/rewards" className="pill">{loyalty ? <><b className="num">{loyalty.points}</b> نقطة</> : 'مكافآتي'}</Link>
         ) : (
           <Link to="/login" className="pill">تسجيل الدخول</Link>
         )}
@@ -85,19 +74,19 @@ export function Home() {
       </div>
 
       {slides ? (
-        <section className="stage" aria-label="المميز">
+        <section className={'stage ' + part} aria-label="المميز">
           <div className="rail" ref={rail} onScroll={onRail}>
-            {last && lastItem ? (
+            {opener ? (
               <div className="slide">
-                <div className="slide-head"><h2>طلبك الأخير</h2><p>{last.lines.map((l) => describeOrderLine(l).title).join('، ')}</p></div>
-                <ItemArt item={lastItem} eager />
-                <button type="button" className="slide-cta" onClick={reorder}><span>اطلبه الآن</span><span className="num">{sar(last.subtotal)}</span></button>
+                <div className="slide-head"><h2>{hello}{profile?.name ? <><br />{profile.name}</> : null}</h2><p>{line}</p></div>
+                <JebenaPour />
+                <button type="button" className="slide-cta" onClick={() => setOpen(opener)}><span>اطلب</span><span className="num">{priceFrom(opener)}</span></button>
               </div>
             ) : null}
             {heroes.map((i, k) => (
               <div className="slide" key={i.id}>
                 <div className="slide-head"><h2>{i.name}</h2>{i.description ? <p>{i.description}</p> : null}</div>
-                <ItemArt item={i} eager={k === 0} />
+                <ItemArt item={i} eager={k === 0 && !opener} />
                 <button type="button" className="slide-cta" onClick={() => setOpen(i)}><span>اطلب</span><span className="num">{priceFrom(i)}</span></button>
               </div>
             ))}
@@ -107,6 +96,14 @@ export function Home() {
               {Array.from({ length: slides }, (_, k) => <button key={k} type="button" aria-label={'الشريحة ' + (k + 1)} aria-current={k === slide} onClick={() => go(k)}><span /></button>)}
             </div>
           ) : null}
+        </section>
+      ) : null}
+
+      {usual ? (
+        <section className="usual" aria-label={usual.repeated ? 'طلبك المعتاد' : 'طلبك الأخير'}>
+          <span className="usual-art">{usual.lines.slice(0, 2).map((l, k) => <ItemArt key={k} item={menu.items.find((i) => i.id === l.itemId)!} />)}</span>
+          <span className="grow"><b>{usual.repeated ? 'طلبك المعتاد' : 'طلبك الأخير'}</b><span>{usual.lines.map((l) => { const v = describeCartLine(menu, { ...l, key: '' })!; return (l.qty > 1 ? l.qty + ' × ' : '') + v.title; }).join('، ')}</span></span>
+          <button type="button" onClick={() => { addLines(usual.lines); nav('/cart'); }}><span>اطلبه</span><span className="num">{sar(usual.total)}</span></button>
         </section>
       ) : null}
 
