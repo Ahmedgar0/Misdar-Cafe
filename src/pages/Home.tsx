@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Footer } from '../components/Footer';
-import { BannerCard, BannerRail } from '../components/Banner';
+import { BannerRail } from '../components/Banner';
 import { CafeCard } from '../components/CafeCard';
-import { categoryLook, ItemArt } from '../components/ItemArt';
+import { categoryLook, ItemArt, productSrc } from '../components/ItemArt';
 import { ItemSheet } from '../components/ItemSheet';
 import { Logo } from '../components/Logo';
 import { ServiceSheet } from '../components/ServiceSheet';
@@ -14,7 +14,7 @@ import type { Item, Order } from '../lib/types';
 import { useApp } from '../state';
 
 export function Home() {
-  const { menu, session, loyalty, service, setService, addLines, tab } = useApp();
+  const { menu, session, loyalty, service, addLines, tab } = useApp();
   const nav = useNavigate();
   const [svcOpen, setSvcOpen] = useState(false);
   const [open, setOpen] = useState<Item | null>(null);
@@ -44,12 +44,6 @@ export function Home() {
   const goods = menuSections(menu, 'store').flatMap((c) => c.items).filter(sellable);
   const featured = [...orderable, ...goods].filter((i) => i.featured).slice(0, 5);
   const heroes = featured.length ? featured : orderable.slice(0, 3);
-  const more = orderable.filter((i) => !heroes.includes(i)).filter((i, k, a) => a.findIndex((x) => x.name === i.name) === k);
-  // نأخذ من كل قسم صنفاً قبل أن نكرر قسماً
-  const tryThese = sections.map((c) => more.filter((i) => i.categoryId === c.id)).reduce<Item[][]>((rows, list) => {
-    list.forEach((i, k) => { (rows[k] ??= []).push(i); });
-    return rows;
-  }, []).flat().slice(0, 6);
   const lastItem = last ? menu.items.find((i) => i.id === last.lines[0].itemId) ?? null : null;
   const slides = heroes.length + (last && lastItem ? 1 : 0);
 
@@ -102,7 +96,7 @@ export function Home() {
             ) : null}
             {heroes.map((i, k) => (
               <div className="slide" key={i.id}>
-                <div className="slide-head"><h2>{i.name}</h2></div>
+                <div className="slide-head"><h2>{i.name}</h2>{i.description ? <p>{i.description}</p> : null}</div>
                 <ItemArt item={i} eager={k === 0} />
                 <button type="button" className="slide-cta" onClick={() => setOpen(i)}><span>اطلب</span><span className="num">{priceFrom(i)}</span></button>
               </div>
@@ -116,36 +110,20 @@ export function Home() {
         </section>
       ) : null}
 
-      <div className="pad">
-        <div className="switch" role="group" aria-label="طريقة الطلب">
-          <button type="button" aria-pressed={!dine} onClick={() => setService({ type: 'takeaway', table: null, tableSource: null, later: false })}>سفري</button>
-          <button type="button" aria-pressed={dine} onClick={() => { setService({ type: 'dinein' }); if (!dine) setSvcOpen(true); }}>في المقهى</button>
-        </div>
-        <button type="button" className="svc-line" onClick={() => setSvcOpen(true)}><span>{serviceSummary(service)}</span><b>تغيير</b></button>
-        {dine ? <WaiterButton table={service.table} /> : null}
-      </div>
-
       <BannerRail menu={menu} onItem={setOpen} />
 
       <section className="pad sec">
-        <h2 className="h2">القائمة</h2>
-        <div className="tiles">
+        <div className="heading"><h2>القائمة</h2>
+          <button type="button" className="svc-pill" onClick={() => setSvcOpen(true)}>{serviceSummary(service)}<Icon name="down" size={16} /></button></div>
+        {dine ? <WaiterButton table={service.table} /> : null}
+        <div className="rounds">
           {sections.map((c) => {
             const look = categoryLook(c, menu.items);
-            return (
-              <Link key={c.id} to={'/menu?cat=' + c.id} className={'tile ' + look.tone}>
-                <b>{c.name}</b>
-                <span>{c.items.slice(0, 2).map((i) => i.name).join('، ')}</span>
-                <img src={look.img} alt="" loading="lazy" decoding="async" />
-              </Link>
-            );
+            return <Link key={c.id} to={'/menu?cat=' + c.id}><span className={'round ' + look.tone}><img src={look.img} alt="" loading="lazy" decoding="async" /></span><b>{c.name}</b></Link>;
           })}
+          {storeShown(menu) ? <Link to="/store"><span className="round sun"><img src={productSrc('beans')} alt="" loading="lazy" decoding="async" /></span><b>المتجر</b></Link> : null}
         </div>
       </section>
-
-      {tryThese.length > 2 ? <Shelf title="جرّبها أولاً" items={tryThese} onOpen={setOpen} /> : null}
-      {goods.length ? <Shelf title="من المتجر" more="/store" items={goods.slice(0, 8)} onOpen={setOpen} />
-        : storeShown(menu) ? <div className="pad sec"><BannerCard menu={menu} banner={{ enabled: true, title: 'المتجر', text: 'بن وأواني جبنة تستلمها من المقهى. قريباً', target: 'store' }} /></div> : null}
 
       <div className="pad sec">
         <Link to="/rewards" className="loyal">
@@ -156,8 +134,6 @@ export function Home() {
           </span>
           <StampRow stamps={loyalty?.stamps ?? 0} need={s.stampsForFree} bare />
         </Link>
-      </div>
-      <div className="pad sec">
         <CafeCard s={s} />
         <Footer />
       </div>
@@ -168,19 +144,3 @@ export function Home() {
   );
 }
 
-function Shelf({ title, items, onOpen, more }: { title: string; items: Item[]; onOpen: (i: Item) => void; more?: string }) {
-  return (
-    <section className="sec">
-      <div className="pad row"><h2 className="h2">{title}</h2>{more ? <Link to={more} className="btn-text shelf-more">الكل</Link> : null}</div>
-      <div className="shelf">
-        {items.map((i) => (
-          <button key={i.id} type="button" onClick={() => onOpen(i)}>
-            <span className="shelf-pic"><ItemArt item={i} /><span className="add" aria-hidden="true"><Icon name="plus" size={18} /></span></span>
-            <b>{i.name}</b>
-            <span className="num mute">{priceFrom(i)}</span>
-          </button>
-        ))}
-      </div>
-    </section>
-  );
-}

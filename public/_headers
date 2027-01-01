@@ -2,3 +2,5 @@
   Cache-Control: public, max-age=604800, stale-while-revalidate=2592000
 /icon*
   Cache-Control: public, max-age=86400
+/bg*
+  Cache-Control: public, max-age=86400

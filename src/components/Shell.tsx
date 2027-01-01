@@ -18,6 +18,7 @@ export function Shell() {
   const floating = count > 0 && ['/', '/rewards', '/more', '/orders', '/info', '/faq', '/terms', '/profile'].includes(pathname);
   return (
     <div className={'shop' + (floating ? ' with-cart' : '')}>
+      <div className="bg" aria-hidden="true" />
       <Seo menu={menu} path={pathname} />
       {api.mode === 'demo' ? <div className="demo-strip">وضع تجريبي: البيانات محفوظة في هذا المتصفح فقط</div> : null}
       {menuError ? (
