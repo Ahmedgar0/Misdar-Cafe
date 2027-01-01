@@ -1,0 +1,13 @@
+User-agent: *
+Disallow: /admin
+Disallow: /api/
+Disallow: /cart
+Disallow: /login
+Disallow: /order/
+Disallow: /orders
+Disallow: /invoice/
+Disallow: /pay/
+Disallow: /tab/
+Disallow: /t/
+
+Sitemap: https://bunn249.com/sitemap.xml

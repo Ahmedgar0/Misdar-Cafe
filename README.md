@@ -23,7 +23,7 @@ npm run build
 ### 1. Supabase
 
 1. أنشئ مشروعاً في supabase.com.
-2. من SQL Editor شغّل محتوى `supabase/schema.sql` كاملاً، ثم `supabase/002_admin_pos.sql`، ثم `supabase/003_open_tabs.sql`، ثم `supabase/004_customer.sql`، ثم `supabase/005_menu.sql`، ثم `supabase/006_store.sql` (بالترتيب، كل ملف كاملاً). الملف الثاني يضيف الكاشير والفواتير والورديات والمخزون والأدوار والربط مع الهيئة، ويمكن تشغيله أكثر من مرة دون ضرر.
+2. من SQL Editor شغّل محتوى `supabase/schema.sql` كاملاً، ثم `supabase/002_admin_pos.sql`، ثم `supabase/003_open_tabs.sql`، ثم `supabase/004_customer.sql`، ثم `supabase/005_menu.sql`، ثم `supabase/006_store.sql`، ثم `supabase/007_ops.sql` (بالترتيب، كل ملف كاملاً). الملف الثاني يضيف الكاشير والفواتير والورديات والمخزون والأدوار والربط مع الهيئة، ويمكن تشغيله أكثر من مرة دون ضرر.
 3. أول حساب (المالك): من Authentication › Users أنشئ مستخدماً بالبريد وكلمة المرور، ثم:
    ```sql
    insert into staff (user_id) values ('معرّف-المستخدم-من-صفحة-Users');
@@ -120,6 +120,7 @@ supabase/003_open_tabs.sql الحساب المفتوح، موافقة المدي
 supabase/004_customer.sql  قبول السفري، إلغاء العميل، أوقات العمل، التواصل، مسببات الحساسية
 supabase/005_menu.sql      صور الأصناف، الأصناف المميزة، حالة الطاولة للجوال الثاني
 supabase/006_store.sql     المتجر، ملاحظات العملاء، إعلان الرئيسية
+supabase/007_ops.sql       كميات منتجات المتجر، وتنبيه «طلبك جاهز»
 public/products          صور الاستوديو للأصناف (تظهر حتى يضيف المالك صورته)
 supabase/*.test.ts        اختبارات القاعدة (PGlite)
 netlify/functions/        التحقق من الدفع، إنشاء الموظفين، الربط مع الهيئة، المهمة المجدولة

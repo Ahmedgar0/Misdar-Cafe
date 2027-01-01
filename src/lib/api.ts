@@ -11,6 +11,8 @@ export interface Transport {
   staffLogout(): Promise<void>;
   /** دالة خادم (Netlify) بجلسة الموظف */
   fn<T>(name: string, body: object): Promise<T>;
+  /** دالة خادم يستدعيها العميل دون جلسة موظف */
+  publicFn<T>(name: string, body: object): Promise<T>;
   confirmPayment(token: string, orderId: string, paymentId: string): Promise<Order>;
   subscribe(cb: () => void): () => void;
   /** حسابات الدخول التجريبية (الوضع التجريبي فقط) */
@@ -42,7 +44,7 @@ export const api = {
   itemImage: (id: string) => anon<{ mime: string; data: string } | null>('get_item_image', { p_id: id }),
   tableState: (table: number) => anon<{ open: boolean }>('table_state', { p_table: table }),
   loginMode: () => anon<'test' | 'sms'>('login_mode'),
-  sendCode: async (phone: string) => (await t()).fn<{ ok: true }>('send-code', { phone }),
+  sendCode: async (phone: string) => (await t()).publicFn<{ ok: true }>('send-code', { phone }),
   login: async (phone: string, code: string) => {
     const r = await anon<Session & { error?: string }>('login_with_phone', { p_phone: phone, p_code: code });
     if (r.error) throw new OrderError(r.error);
@@ -63,6 +65,7 @@ export const api = {
   linkTab: (tab: string, token: string) => anon<GuestTab>('link_tab', { p_tab: tab, p_token: token }),
   sendFeedback: (p: { rating: number | null; body: string; phone: string; table: number | null }, token: string | null) => anon<void>('submit_feedback', { p, p_token: token }),
   callWaiter: (table: number) => anon<void>('call_waiter', { p_table: table }),
+  push: async <T>(body: object) => (await t()).publicFn<T>('push', body),
   getInvoice: (id: string) => anon<Invoice | null>('get_invoice', { p_id: id }),
   confirmPayment: async (token: string, orderId: string, paymentId: string) => (await t()).confirmPayment(token, orderId, paymentId),
 

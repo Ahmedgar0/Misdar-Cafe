@@ -8,7 +8,7 @@ import { Logo } from '../components/Logo';
 import { ServiceSheet } from '../components/ServiceSheet';
 import { ActiveOrders, ClosedNotice, Icon, StampRow, WaiterButton, Waves } from '../components/ui';
 import { api } from '../lib/api';
-import { describeOrderLine, menuSections, priceFrom, reorderLines, sar, serviceSummary, stampMessage } from '../lib/format';
+import { describeOrderLine, menuSections, onSale, priceFrom, reorderLines, sar, serviceSummary, stampMessage } from '../lib/format';
 import type { Item, Order } from '../lib/types';
 import { useApp } from '../state';
 
@@ -38,7 +38,7 @@ export function Home() {
   if (!menu) return null;
   const s = menu.settings;
   const sections = menuSections(menu);
-  const sellable = (i: Item) => i.available && i.sizes.some((z) => z.price != null);
+  const sellable = (i: Item) => i.available && i.sizes.some(onSale);
   const orderable = sections.flatMap((c) => c.items).filter(sellable);
   const goods = menuSections(menu, 'store').flatMap((c) => c.items).filter(sellable);
   const featured = [...orderable, ...goods].filter((i) => i.featured).slice(0, 5);

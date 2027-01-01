@@ -3,7 +3,7 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { printInvoice } from '../components/Receipt';
 import { Icon } from '../components/ui';
 import { api } from '../lib/api';
-import { describeCartLine, describeOrderLine, sar } from '../lib/format';
+import { describeCartLine, describeOrderLine, sar, onSale } from '../lib/format';
 import { computeTotals, freeCupReady, groupApplies, normalizePhone } from '../lib/pricing';
 import type { CartLine, FreeCup, Invoice, Item, Order, Shift, Tab, Temp } from '../lib/types';
 import { useApp } from '../state';
@@ -84,10 +84,10 @@ export function Pos() {
       : [{ itemId: i.id, temp: null, label: i.name }]);
 
   const addSimple = (it: Item) => {
-    const simple = it.sizes.filter((z) => z.price != null).length === 1 && !(it.hot && it.cold) && !it.noteTitle
+    const simple = it.sizes.filter(onSale).length === 1 && !(it.hot && it.cold) && !it.noteTitle
       && !menu.groups.some((g) => groupApplies(it, g, it.hot ? 'hot' : null) && g.options.length > 0);
     if (!simple) { setOpen(it); return; }
-    const sizeIndex = it.sizes.findIndex((z) => z.price != null);
+    const sizeIndex = it.sizes.findIndex(onSale);
     const same = lines.find((l) => l.itemId === it.id && l.sizeIndex === sizeIndex && l.choices.length === 0 && !l.note);
     if (same) setLines(lines.map((l) => (l === same ? { ...l, qty: l.qty + 1 } : l)));
     else setLines([...lines, { key: crypto.randomUUID(), itemId: it.id, sizeIndex, temp: null, choices: [], note: '', qty: 1 }]);
@@ -190,11 +190,11 @@ export function Pos() {
           </div>
           <div className="pos-items">
             {items.map((it) => {
-              const first = it.sizes.find((z) => z.price != null);
+              const first = it.sizes.find(onSale);
               return (
                 <button key={it.id} type="button" className="pos-item" disabled={!it.available || !first} onClick={() => addSimple(it)}>
                   <b>{it.name}</b>
-                  <span>{!it.available ? 'نفد' : first ? (it.sizes.filter((z) => z.price != null).length > 1 ? 'من ' : '') + sar(first.price!) : 'بلا سعر'}
+                  <span>{!it.available ? 'نفد' : first ? (it.sizes.filter(onSale).length > 1 ? 'من ' : '') + sar(first.price) : it.sizes.some((z) => z.price != null) ? 'نفد' : 'بلا سعر'}
                     {it.hot && it.cold ? ' · ساخن/بارد' : ''}</span>
                 </button>
               );
@@ -432,7 +432,7 @@ function CollectDialog({ order, onClose, onDone, autoPrint }: { order: Order; on
 function PosItemDialog({ item, onClose, onAdd }: { item: Item; onClose: () => void; onAdd: (l: Omit<CartLine, 'key'>) => void }) {
   const { menu } = useApp();
   const both = item.hot && item.cold;
-  const [sizeIndex, setSizeIndex] = useState(Math.max(0, item.sizes.findIndex((z) => z.price != null)));
+  const [sizeIndex, setSizeIndex] = useState(Math.max(0, item.sizes.findIndex(onSale)));
   const [temp, setTemp] = useState<Temp | null>(null);
   const [sel, setSel] = useState<Record<string, number[]>>({});
   const [note, setNote] = useState('');
@@ -441,7 +441,7 @@ function PosItemDialog({ item, onClose, onAdd }: { item: Item; onClose: () => vo
   const picked = (id: string, multi: boolean, def: number) => sel[id] ?? (multi ? [] : [def]);
   const size = item.sizes[sizeIndex];
   const unit = (size?.price ?? 0) + groups.reduce((a, g) => a + picked(g.id, g.multi, g.defaultIndex).reduce((b, i) => b + (g.options[i]?.price || 0), 0), 0);
-  const can = !(both && !temp) && size?.price != null;
+  const can = !(both && !temp) && onSale(size);
   const add = () => onAdd({
     itemId: item.id, sizeIndex, temp: both ? temp : null, note: note.trim(), qty,
     choices: groups.map((g) => ({ groupId: g.id, optionIndexes: picked(g.id, g.multi, g.defaultIndex) })).filter((c) => c.optionIndexes.length),
@@ -456,7 +456,7 @@ function PosItemDialog({ item, onClose, onAdd }: { item: Item; onClose: () => vo
       ) : null}
       {item.sizes.length > 1 ? (
         <div className="stack"><span className="label">الحجم</span><div className="wrap">
-          {item.sizes.map((z, i) => <button key={i} type="button" className={'chip' + (sizeIndex === i ? ' on' : '')} disabled={z.price == null} onClick={() => setSizeIndex(i)}>{z.label} · {z.price == null ? 'بلا سعر' : sar(z.price)}</button>)}
+          {item.sizes.map((z, i) => <button key={i} type="button" className={'chip' + (sizeIndex === i ? ' on' : '')} disabled={!onSale(z)} onClick={() => setSizeIndex(i)}>{z.label} · {z.price == null ? 'بلا سعر' : !onSale(z) ? 'نفد' : sar(z.price) + (z.stock != null ? ' · باقٍ ' + z.stock : '')}</button>)}
         </div></div>
       ) : null}
       {groups.map((g) => (

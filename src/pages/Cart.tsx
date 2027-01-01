@@ -9,7 +9,7 @@ import { describeCartLine, sar } from '../lib/format';
 import { computeTotals, errorText, freeCupReady, needsArrival } from '../lib/pricing';
 import type { FreeCup, PayMethod } from '../lib/types';
 import { useApp } from '../state';
-import { PK } from './Pay';
+import { PK } from '../lib/pay';
 
 /** الدفع الإلكتروني يظهر فقط حين تكون البوابة مربوطة */
 const ONLINE = !!PK || api.mode === 'demo';
@@ -70,6 +70,7 @@ export function Cart() {
         const g = await api.placeTableOrder(service.table!, lines.map(({ l: { key: _key, ...rest } }) => rest), session?.token ?? null);
         clearCart();
         setTab({ token: g.token, table: g.table });
+        void reloadMenu();
         nav('/tab/' + g.token, { replace: true });
       } catch (e) {
         await reloadMenu();
@@ -88,6 +89,7 @@ export function Cart() {
       });
       clearCart();
       setLastOrderId(order.id);
+      void reloadMenu();
       await refreshMe();
       nav(order.status === 'awaiting_payment' ? '/pay/' + order.id : '/order/' + order.id, { replace: true });
     } catch (e) {
@@ -136,7 +138,7 @@ export function Cart() {
               <div className="qty small-qty">
                 <button type="button" aria-label={'إنقاص ' + v!.title} disabled={line.qty <= 1} onClick={() => setQty(line.key, line.qty - 1)}>−</button>
                 <span className="num">{line.qty}</span>
-                <button type="button" aria-label={'زيادة ' + v!.title} onClick={() => setQty(line.key, line.qty + 1)}>+</button>
+                <button type="button" aria-label={'زيادة ' + v!.title} disabled={line.qty >= (menu.items.find((i) => i.id === line.itemId)?.sizes[line.sizeIndex]?.stock ?? 50)} onClick={() => setQty(line.key, line.qty + 1)}>+</button>
               </div>
             </div>
             <div className="row" style={{ gap: 6, flexShrink: 0 }}>

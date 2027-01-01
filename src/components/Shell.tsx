@@ -2,6 +2,7 @@ import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
 import { api } from '../lib/api';
 import { describeCartLine, menuSections, sar } from '../lib/format';
 import { useApp } from '../state';
+import { Seo } from './Seo';
 import { Icon, Loading } from './ui';
 
 export function Shell() {
@@ -17,6 +18,7 @@ export function Shell() {
   const floating = count > 0 && ['/', '/rewards', '/more', '/orders', '/info', '/faq'].includes(pathname);
   return (
     <div className={'shop' + (floating ? ' with-cart' : '')}>
+      <Seo menu={menu} path={pathname} />
       {api.mode === 'demo' ? <div className="demo-strip">وضع تجريبي: البيانات محفوظة في هذا المتصفح فقط</div> : null}
       {menuError ? (
         <div className="screen">

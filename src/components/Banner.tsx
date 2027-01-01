@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { menuSections } from '../lib/format';
+import { menuSections, onSale } from '../lib/format';
 import type { Banner, Item, Menu } from '../lib/types';
 import { categoryLook, ItemArt } from './ItemArt';
 
@@ -7,7 +7,7 @@ import { categoryLook, ItemArt } from './ItemArt';
 function bannerItem(menu: Menu, b: Banner): Item | null {
   if (!b.target?.startsWith('item:')) return null;
   const id = b.target.slice(5);
-  return [...menuSections(menu), ...menuSections(menu, 'store')].flatMap((c) => c.items).find((i) => i.id === id && i.available) ?? null;
+  return [...menuSections(menu), ...menuSections(menu, 'store')].flatMap((c) => c.items).find((i) => i.id === id && i.available && i.sizes.some(onSale)) ?? null;
 }
 export function bannerLive(menu: Menu, b: Banner = menu.settings.banner): boolean {
   if (!b.enabled || !b.title) return false;

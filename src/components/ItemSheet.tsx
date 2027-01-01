@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { nutritionText, sar } from '../lib/format';
+import { nutritionText, sar, onSale } from '../lib/format';
 import { groupApplies } from '../lib/pricing';
 import type { Item, Temp } from '../lib/types';
 import { useApp } from '../state';
@@ -16,7 +16,7 @@ export function ItemSheet({ item, initialTemp, initialSize, onClose }: { item: I
   const { menu, addLines } = useApp();
   const isStore = menu?.categories.find((c) => c.id === item.categoryId)?.kind === 'store';
   const both = item.hot && item.cold;
-  const firstPriced = Math.max(0, item.sizes.findIndex((s) => s.price != null));
+  const firstPriced = Math.max(0, item.sizes.findIndex(onSale));
   const [sizeIndex, setSizeIndex] = useState(initialSize ?? firstPriced);
   const [temp, setTemp] = useState<Temp | null>(both ? initialTemp : null);
   const [sel, setSel] = useState<Record<string, number[]>>({});
@@ -37,7 +37,9 @@ export function ItemSheet({ item, initialTemp, initialSize, onClose }: { item: I
   const needTemp = both && !temp;
   const unit = (size?.price ?? 0) + groups.reduce(
     (a, g) => a + picked(g.id, g.multi, g.defaultIndex).reduce((b, i) => b + (g.options[i]?.price || 0), 0), 0);
-  const disabled = needTemp || !size || size.price == null;
+  const disabled = needTemp || !onSale(size);
+  const max = Math.min(50, size?.stock ?? 50);
+  const count = Math.min(qty, Math.max(1, max));
 
   const toggle = (gid: string, multi: boolean, def: number, i: number) => {
     const cur = picked(gid, multi, def);
@@ -82,12 +84,12 @@ export function ItemSheet({ item, initialTemp, initialSize, onClose }: { item: I
 
       {item.sizes.filter((s) => s.price != null).length > 1 ? (
         <div className="stack">
-          <span className="label">{item.sizes.some((s) => /غ|جم|كيلو|كجم/.test(s.label)) ? 'الوزن' : isStore ? 'المقاس' : 'الحجم'}</span>
+          <span className="label">{item.sizes.some((s) => /(\d\s*غ|غرام|جرام|جم|كيلو|كجم)/.test(s.label)) ? 'الوزن' : isStore ? 'المقاس' : 'الحجم'}</span>
           <div className="sizes">
             {item.sizes.map((s, i) => (s.price == null ? null :
-              <button key={i} type="button" className={sizeIndex === i ? 'on' : ''}
+              <button key={i} type="button" disabled={!onSale(s)} className={sizeIndex === i ? 'on' : ''}
                 aria-pressed={sizeIndex === i} onClick={() => setSizeIndex(i)}>
-                <b>{s.label}</b><span className="num">{sar(s.price)}</span>
+                <b>{s.label}</b><span className="num">{onSale(s) ? sar(s.price) : 'نفد'}</span>
               </button>
             ))}
           </div>
@@ -145,14 +147,16 @@ export function ItemSheet({ item, initialTemp, initialSize, onClose }: { item: I
         </div>
       ) : null}
 
+      {size?.stock != null && size.stock > 0 && size.stock <= 5 ? <span className="few">{size.stock === 1 ? 'بقيت قطعة واحدة' : 'الكمية الباقية: ' + size.stock}</span> : null}
+
       <div className="row sheet-foot">
         <div className="qty">
-          <button type="button" aria-label="إنقاص الكمية" onClick={() => setQty(Math.max(1, qty - 1))}>−</button>
-          <span className="num">{qty}</span>
-          <button type="button" aria-label="زيادة الكمية" onClick={() => setQty(Math.min(50, qty + 1))}>+</button>
+          <button type="button" aria-label="إنقاص الكمية" onClick={() => setQty(Math.max(1, count - 1))}>−</button>
+          <span className="num">{count}</span>
+          <button type="button" aria-label="زيادة الكمية" disabled={count >= max} onClick={() => setQty(Math.min(max, count + 1))}>+</button>
         </div>
         <button type="button" className="btn btn-olive grow sheet-add" disabled={disabled} onClick={add}>
-          {needTemp ? 'اختر ساخن أو بارد' : <><span>أضف إلى السلة</span><span className="num">{sar(unit * qty)}</span></>}
+          {needTemp ? 'اختر ساخن أو بارد' : <><span>أضف إلى السلة</span><span className="num">{sar(unit * count)}</span></>}
         </button>
       </div>
     </Sheet>

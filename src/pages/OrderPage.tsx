@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
+import { ReadyAlert } from '../components/ReadyAlert';
 import { CancelButton, Loading, WaiterButton, Waves } from '../components/ui';
 import { api } from '../lib/api';
 import { describeOrderLine, pickupAt, sar, tempLabel } from '../lib/format';
@@ -123,6 +124,8 @@ export function OrderPage() {
           ))}
         </div>
       ) : null}
+
+      {order.serviceType === 'takeaway' ? <ReadyAlert order={order} token={session.token} /> : null}
 
       {order.status === 'awaiting_payment' ? <Link to={'/pay/' + order.id} className="btn btn-ink btn-block">ادفع الآن · {sar(order.total)}</Link> : null}
 

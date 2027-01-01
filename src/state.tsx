@@ -6,6 +6,8 @@ import type { CartLine, LedgerEntry, Loyalty, Menu, Service, Session } from './l
 
 /** جلسة الطاولة تنتهي بعد أربع ساعات، فلا يطلب أحد إلى طاولة غادرها */
 const TABLE_TTL = 4 * 3600 * 1000;
+/** يتغير مع شكل القائمة حتى لا تُقرأ نسخة قديمة */
+const MENU_KEY = 'misdar.menu.7';
 const DEFAULT_SERVICE: Service = { type: 'takeaway', table: null, tableSource: null, later: false, pickup: 'now' };
 
 function load<T>(store: Storage | undefined, key: string, fallback: T): T {
@@ -55,9 +57,14 @@ interface AppState {
 const Ctx = createContext<AppState | null>(null);
 
 export function AppProvider({ children }: { children: ReactNode }) {
-  const [menu, setMenu] = useState<Menu | null>(null);
+  // آخر قائمة رآها العميل تظهر فوراً ثم تُحدَّث. لوحة التحكم تنتظر النسخة الحية دائماً
+  const [menu, setMenu] = useState<Menu | null>(() => {
+    const c = window.location.pathname.startsWith('/admin') ? null : load<{ at: number; menu: Menu } | null>(local, MENU_KEY, null);
+    return c && Date.now() - c.at < 24 * 3600 * 1000 ? c.menu : null;
+  });
+  const fresh = useRef(false);
   const [menuError, setMenuError] = useState('');
-  const loaded = useRef(false);
+  const loaded = useRef(!!menu);
   const [session, setSessionState] = useState<Session | null>(() => load(local, 'misdar.session', null));
   const [loyalty, setLoyalty] = useState<Loyalty | null>(null);
   const [history, setHistory] = useState<LedgerEntry[]>([]);
@@ -80,6 +87,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
       setMenu((prev) => (prev && JSON.stringify(prev) === JSON.stringify(m) ? prev : m));
       setMenuError('');
       loaded.current = true;
+      fresh.current = true;
+      save(local, MENU_KEY, { at: Date.now(), menu: m });
     } catch (e) {
       // انقطاع عابر لا يخفي قائمة ظاهرة
       if (!loaded.current) setMenuError(errorText(e));
@@ -141,7 +150,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const clearCart = useCallback(() => updateCart(() => []), [updateCart]);
   // صنف نفد أو حُذف أو أُلغي حجمه: يخرج من السلة ويُخبَر العميل باسمه
   useEffect(() => {
-    if (!menu) return;
+    if (!menu || !fresh.current) return;
     const bad = cart.filter((l) => !describeCartLine(menu, l));
     if (!bad.length) return;
     setDropped((d) => [...new Set([...d, ...bad.map((l) => menu.items.find((i) => i.id === l.itemId)?.name ?? 'صنف لم يعد في القائمة')])]);

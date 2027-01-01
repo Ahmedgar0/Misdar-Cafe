@@ -5,9 +5,9 @@ import { api } from '../lib/api';
 import { sar } from '../lib/format';
 import { errorText } from '../lib/pricing';
 import type { Order } from '../lib/types';
+import { PK } from '../lib/pay';
 import { useApp } from '../state';
 
-export const PK = import.meta.env.VITE_MOYASAR_PUBLISHABLE_KEY as string | undefined;
 const METHODS = ((import.meta.env.VITE_MOYASAR_METHODS as string | undefined) || 'creditcard')
   .split(',').map((m) => m.trim()).filter(Boolean);
 

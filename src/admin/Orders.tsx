@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { api } from '../lib/api';
 import { printInvoice } from '../components/Receipt';
 import { describeOrderLine, orderWhere, pickupAt, sar, tempLabel } from '../lib/format';
 import type { Order, OrderStatus, WaiterCall } from '../lib/types';
@@ -20,6 +21,29 @@ function useNow(ms = 30000) {
   return now;
 }
 
+/** شاشة التحضير بملء الشاشة: تخفي القائمة الجانبية، وتمنع التابلت من الإطفاء */
+function useKds(): [boolean, (v: boolean) => void] {
+  const [full, setFull] = useState(false);
+  useEffect(() => {
+    if (!full) return;
+    let lock: { release(): Promise<void> } | null = null;
+    const hold = () => { if (document.visibilityState === 'visible') navigator.wakeLock?.request('screen').then((l) => { lock = l; }).catch(() => {}); };
+    const left = () => { if (!document.fullscreenElement) setFull(false); };
+    document.body.classList.add('kds');
+    hold();
+    document.addEventListener('visibilitychange', hold);
+    document.addEventListener('fullscreenchange', left);
+    return () => {
+      document.body.classList.remove('kds');
+      void lock?.release().catch(() => {});
+      document.removeEventListener('visibilitychange', hold);
+      document.removeEventListener('fullscreenchange', left);
+      if (document.fullscreenElement) void document.exitFullscreen().catch(() => {});
+    };
+  }, [full]);
+  return [full, (v) => { if (v) void document.documentElement.requestFullscreen?.().catch(() => {}); setFull(v); }];
+}
+
 export function Orders() {
   const { can } = useStaff();
   const orders = useData(() => rpc<Order[]>('staff_orders'), [], true);
@@ -29,7 +53,12 @@ export function Orders() {
   const now = useNow();
   const [cancel, setCancel] = useState<Order | null>(null);
 
-  const set = (o: Order, status: OrderStatus) => (status === 'cancelled' ? setCancel(o) : void act.run(() => rpc('staff_set_order_status', { p_id: o.id, p_status: status })).then(() => orders.reload()));
+  const [full, setFull] = useKds();
+  const set = (o: Order, status: OrderStatus) => (status === 'cancelled' ? setCancel(o) : void act.run(async () => {
+    await rpc('staff_set_order_status', { p_id: o.id, p_status: status });
+    // إشعار جوال العميل السفري. تعذّره لا يعطل التحضير
+    if (status === 'ready' && o.kind === 'order' && o.serviceType === 'takeaway') void api.staff.fn('push', { action: 'ready', orderId: o.id }).catch(() => {});
+  }).then(() => orders.reload()));
   const list = orders.data ?? [];
   const col = (st: OrderStatus[]) => list.filter((o) => st.includes(o.status)).sort((a, b) => a.createdAt.localeCompare(b.createdAt));
   const waiting = col(['waiting_arrival', 'awaiting_payment']);
@@ -39,12 +68,13 @@ export function Orders() {
   const counter = can('owner', 'manager', 'cashier');
 
   return (
-    <Page title="الطلبات" actions={
+    <Page title="الطلبات" actions={<div className="row" style={{ gap: 8 }}>
+      {tab === 'board' ? <button type="button" className="btn btn-plain" aria-pressed={full} onClick={() => setFull(!full)}>{full ? 'خروج' : 'ملء الشاشة'}</button> : null}
       <div className="seg" style={{ gridTemplateColumns: 'repeat(3, auto)' }}>
         <button type="button" className={tab === 'board' ? 'on' : ''} onClick={() => setTab('board')}>شاشة التحضير</button>
         {can('owner', 'manager', 'cashier') ? <button type="button" className={tab === 'search' ? 'on' : ''} onClick={() => setTab('search')}>بحث واسترجاع</button> : null}
         <button type="button" className={tab === 'items' ? 'on' : ''} onClick={() => setTab('items')}>الأصناف النافدة</button>
-      </div>
+      </div></div>
     }>
       <ErrorBox text={orders.error || act.error} />
       {(calls.data ?? []).length > 0 ? (
@@ -122,16 +152,22 @@ export function Orders() {
 function Ticket({ o, now, onSet }: { o: Order; now: number; onSet: (s: OrderStatus) => void }) {
   const { can } = useStaff();
   const mins = Math.max(0, Math.round((now - new Date(o.createdAt).getTime()) / 60000));
+  // من طلب الاستلام بعد 15 أو 30 دقيقة يُحسب تأخره من موعده، لا من وقت إرساله
+  const wait = o.serviceType === 'takeaway' && (o.pickup === '15' || o.pickup === '30') ? Number(o.pickup) : 0;
+  const late = o.status === 'ready' ? '' : mins >= (wait || 12) ? ' vlate' : mins >= (wait ? wait - 8 : 7) ? ' late' : '';
   const unpaid = o.paymentStatus === 'unpaid';
   // المحلي يُسلَّم ثم يُحاسَب، والسفري يُحصَّل قبل أن يخرج
   const mustPay = unpaid && o.kind === 'order' && o.serviceType === 'takeaway';
   return (
-    <article className={'ticket' + (o.status === 'ready' ? '' : mins >= 12 ? ' vlate' : mins >= 7 ? ' late' : '')}>
+    <article className={'ticket' + late}>
       <div className="row">
-        <b dir="ltr">{o.number}</b>
+        <b className="where-to">{o.tabName ?? (o.serviceType === 'dinein' ? (o.table ? 'طاولة ' + o.table : 'محلي') : 'سفري')}</b>
+        <span className="mins num">{mins} د</span>
+      </div>
+      <div className="row small mute">
+        <span dir="ltr">{o.number}</span>
         <span className="row" style={{ gap: 4 }}>
           <span className={'badge' + (o.channel === 'pos' ? ' line' : '')}>{o.channel === 'pos' ? 'كاشير' : 'الموقع'}</span>
-          <span className="badge ink">{o.tabName ?? (o.serviceType === 'dinein' ? (o.table ? 'طاولة ' + o.table : 'محلي') : 'سفري')}</span>
         </span>
       </div>
       {o.lines.map((l, i) => (
@@ -143,7 +179,7 @@ function Ticket({ o, now, onSet }: { o: Order; now: number; onSet: (s: OrderStat
       ))}
       {o.freeCup ? <div className="ln"><b>{o.freeCup.name}{o.freeCup.temp ? ' · ' + tempLabel(o.freeCup.temp) : ''}</b><small>كوب مجاني</small></div> : null}
       <div className="row small mute">
-        <span>منذ {mins} د · {time(o.createdAt)}</span>
+        <span>أُرسل {time(o.createdAt)}</span>
         {mustPay ? <span className="badge warn">يُحصَّل قبل التسليم</span> : null}
       </div>
       {pickupAt(o) ? <b className="small">يستلمه {pickupAt(o)}</b> : null}
@@ -226,7 +262,7 @@ function RefundDialog({ order, onClose, onDone }: { order: Order; onClose: () =>
   return (
     <Dialog title={'استرجاع الطلب ' + order.number} onClose={onClose}>
       <p>يصدر إشعار دائن بكامل المبلغ <b className="num">{sar(order.total)}</b>، وتُعكس أختام العميل ونقاطه.</p>
-      <label className="row small" style={{ justifyContent: 'flex-start', gap: 6 }}><input type="checkbox" checked={restock} onChange={(e) => setRestock(e.target.checked)} /> لم يُحضَّر الطلب: أعد مكوناته إلى المخزون</label>
+      <label className="row small" style={{ justifyContent: 'flex-start', gap: 6 }}><input type="checkbox" checked={restock} onChange={(e) => setRestock(e.target.checked)} /> لم يُحضَّر الطلب: أعد مكوناته وكميات المتجر إلى المخزون</label>
       <div className="field"><label htmlFor="ref-reason">سبب الاسترجاع</label>
         <input id="ref-reason" className="input" value={reason} onChange={(e) => setReason(e.target.value)} placeholder="مثال: طلب خاطئ" /></div>
       <div className="stack"><span className="label">طريقة رد المبلغ</span>

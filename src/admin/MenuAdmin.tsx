@@ -30,9 +30,9 @@ export function MenuAdmin() {
 type Fact = 'kcal' | 'walk' | 'caffeine' | 'salt';
 const FACTS: [Fact, string][] = [['kcal', 'سعرات'], ['walk', 'دقائق المشي'], ['caffeine', 'كافيين (ملجم)'], ['salt', 'ملح (غرام)']];
 const ALLERGENS = ['حليب', 'قمح (جلوتين)', 'بيض', 'مكسرات', 'فول سوداني', 'صويا', 'سمسم', 'خردل', 'كرفس', 'ترمس', 'أسماك', 'قشريات', 'رخويات', 'كبريتيت'];
-interface SizeDraft extends Record<Fact, string> { label: string; price: string }
+interface SizeDraft extends Record<Fact, string> { label: string; price: string; stock: string; /** ما كان عليه الحجم حين فُتح الصنف */ was: string; from: number | null }
 const str = (n: number | null | undefined) => (n == null ? '' : String(n));
-const blankSize = (label: string): SizeDraft => ({ label, price: '', kcal: '', walk: '', caffeine: '', salt: '' });
+const blankSize = (label: string): SizeDraft => ({ label, price: '', stock: '', was: '', from: null, kcal: '', walk: '', caffeine: '', salt: '' });
 interface ItemDraft extends Omit<Item, 'sizes'> { sizes: SizeDraft[] }
 
 function ItemsTab() {
@@ -50,7 +50,7 @@ function ItemsTab() {
     allergens: [], image: 0, featured: false, sizes: [blankSize('عادي')],
   });
   const edit = (it: Item) => {
-    setDraft({ ...it, sizes: it.sizes.map((s) => ({ label: s.label, price: str(s.price), kcal: str(s.kcal), walk: str(s.walk), caffeine: str(s.caffeine), salt: str(s.salt) })) });
+    setDraft({ ...it, sizes: it.sizes.map((s, i) => ({ label: s.label, price: str(s.price), stock: str(s.stock), was: str(s.stock), from: i, kcal: str(s.kcal), walk: str(s.walk), caffeine: str(s.caffeine), salt: str(s.salt) })) });
     setIsNew(false);
     setConfirmDelete(false);
     setError('');
@@ -80,7 +80,12 @@ function ItemsTab() {
       ...Object.fromEntries(FACTS.filter(([k]) => s[k] !== '').map(([k]) => [k, Number(s[k])])),
     }));
     if (sizes.length === 0) { setError('أضف حجماً واحداً على الأقل.'); return; }
-    void run(() => rpc('staff_save_item', { p: { ...draft, ...(inStore ? { hot: false, cold: false, freeCupEligible: false } : {}), name, description: draft.description.trim(), noteTitle: draft.noteTitle.trim(), sizes } }));
+    const kept = draft.sizes.filter((s) => s.label.trim());
+    const counted = draft.sizes.some((s) => s.was !== '' || s.stock !== '');
+    void run(async () => {
+      await rpc('staff_save_item', { p: { ...draft, ...(inStore ? { hot: false, cold: false, freeCupEligible: false } : {}), name, description: draft.description.trim(), noteTitle: draft.noteTitle.trim(), sizes } });
+      if (counted) await rpc('staff_set_stock', { p_item: draft.id, p_rows: kept.map((s) => ({ qty: inStore ? s.stock : '', was: s.was, from: s.from })) });
+    });
   };
 
   return (
@@ -98,7 +103,7 @@ function ItemsTab() {
                 <b>{it.name}</b>
                 <span className="small">{catName(it.categoryId)}</span>
                 <span className="small">{it.hot && it.cold ? 'ساخن وبارد' : it.hot ? 'ساخن' : it.cold ? 'بارد' : 'بلا'}</span>
-                <span className="small num">{it.sizes.map((s) => s.label + ' ' + (s.price == null ? 'بلا سعر' : s.price)).join(' · ')}</span>
+                <span className="small num">{it.sizes.map((s) => s.label + ' ' + (s.price == null ? 'بلا سعر' : s.price) + (s.stock != null ? ` (باقٍ ${s.stock})` : '')).join(' · ')}</span>
                 <button type="button" className={'pill-btn' + (it.available ? ' on' : '')} aria-pressed={it.available}
                   onClick={() => run(() => rpc('staff_set_item_available', { p_id: it.id, p_available: !it.available }), false)}>{it.available ? 'متاح' : 'نفد'}</button>
                 <button type="button" className="pill-btn" onClick={() => edit(it)}>تعديل</button>
@@ -131,11 +136,13 @@ function ItemsTab() {
               <div className="row" key={i} style={{ gap: 8 }}>
                 <input className="input grow" aria-label="اسم الحجم" value={s.label} onChange={(e) => setSize(i, { label: e.target.value })} />
                 <input className="input num" aria-label="السعر" style={{ width: 84 }} type="number" min={0} step="0.5" value={s.price} onChange={(e) => setSize(i, { price: e.target.value })} />
+                {inStore ? <input className="input num" aria-label="الكمية المتوفرة" placeholder="الكمية" style={{ width: 84 }} type="number" min={0} step={1} value={s.stock} onChange={(e) => setSize(i, { stock: e.target.value.replace(/\D/g, '') })} /> : null}
                 <button type="button" className="icon-btn bare" aria-label="حذف الحجم" onClick={() => patch({ sizes: draft.sizes.filter((_, j) => j !== i) })}><Icon name="close" size={18} /></button>
               </div>
             ))}
             <button type="button" className="pill-btn" style={{ alignSelf: 'flex-start', borderStyle: 'dashed' }} onClick={() => patch({ sizes: [...draft.sizes, blankSize('')] })}>{inStore ? 'أضف وزناً' : 'أضف حجماً'}</button>
           </div>
+          {inStore ? <span className="small">الكمية هي العدد المتوفر عندك. تنقص مع كل طلب، ويتوقف البيع عند الصفر. اتركها فارغة إن كانت غير محدودة.</span> : null}
           <details>
             <summary style={{ cursor: 'pointer', fontWeight: 600, minHeight: 44, display: 'flex', alignItems: 'center' }}>السعرات والكافيين ومسببات الحساسية</summary>
             <div className="stack" style={{ gap: 12 }}>

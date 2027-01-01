@@ -4,7 +4,7 @@ import { ItemArt } from '../components/ItemArt';
 import { Logo } from '../components/Logo';
 import { CancelButton, Icon, Loading, WaiterButton, Waves } from '../components/ui';
 import { api } from '../lib/api';
-import { describeOrderLine, sar } from '../lib/format';
+import { describeOrderLine, onSale, sar } from '../lib/format';
 import { errorText } from '../lib/pricing';
 import type { GuestTab, OrderLine, OrderStatus } from '../lib/types';
 import { useApp } from '../state';
@@ -58,7 +58,7 @@ export function TabPage() {
 
   if (error && !t) return <div className="screen"><div className="error" role="alert">{error}</div><Link to="/" className="btn btn-plain">الرئيسية</Link></div>;
   if (!t || !menu) return <Loading />;
-  const canAgain = (l: OrderLine) => { const m = menu.items.find((x) => x.id === l.itemId); return !!m?.available && m.sizes[l.sizeIndex]?.price != null; };
+  const canAgain = (l: OrderLine) => { const m = menu.items.find((x) => x.id === l.itemId); return !!m?.available && onSale(m.sizes[l.sizeIndex]); };
   const heroItem = (() => { const l = [...t.rounds].reverse().find((r) => r.status !== 'cancelled')?.lines[0]; return l ? menu.items.find((x) => x.id === l.itemId) : undefined; })();
   const current = [...t.rounds].reverse().find((r) => STEP[r.status] != null);
   const step = current ? STEP[current.status]! : 0;

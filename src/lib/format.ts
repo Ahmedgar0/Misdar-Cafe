@@ -2,9 +2,11 @@ import { groupApplies } from './pricing';
 import type { CartLine, Category, DayHours, Item, Menu, Order, OrderLine, Pickup, Service, Size, Temp } from './types';
 
 export const sar = (n: number): string => (Number.isInteger(n) ? String(n) : n.toFixed(2)) + ' ر.س';
+/** حجم مسعَّر ولم تنفد كميته */
+export const onSale = (z: Size | undefined): z is Size & { price: number } => !!z && z.price != null && (z.stock == null || z.stock > 0);
 /** أقل سعر للصنف، مسبوقاً بـ«من» إن تعددت أحجامه */
 export function priceFrom(i: Item): string {
-  const p = i.sizes.filter((z) => z.price != null).map((z) => z.price!);
+  const p = i.sizes.filter(onSale).map((z) => z.price);
   return (p.length > 1 ? 'من ' : '') + sar(Math.min(...p));
 }
 /** الأقسام الظاهرة بأصنافها مرتبة. قسم بلا أصناف لا يظهر للعميل */
@@ -16,7 +18,7 @@ export function menuSections(menu: Menu, kind: Category['kind'] = 'menu'): (Cate
 /** أسطر طلب سابق جاهزة للسلة، مما لا يزال متاحاً */
 export function reorderLines(menu: Menu, o: Order): Omit<CartLine, 'key'>[] {
   const shown = new Set(menu.categories.filter((c) => c.visible).map((c) => c.id));
-  return o.lines.filter((l) => !l.voided && menu.items.some((i) => i.id === l.itemId && i.available && shown.has(i.categoryId) && i.sizes[l.sizeIndex]?.price != null))
+  return o.lines.filter((l) => !l.voided && menu.items.some((i) => i.id === l.itemId && i.available && shown.has(i.categoryId) && onSale(i.sizes[l.sizeIndex])))
     .map((l) => ({ itemId: l.itemId, sizeIndex: l.sizeIndex, temp: l.temp, note: l.note, qty: l.qty, choices: l.choices.map((c) => ({ groupId: c.groupId, optionIndexes: c.optionIndexes })) }));
 }
 export const tempLabel = (t: Temp | null): string => (t === 'hot' ? 'ساخن' : t === 'cold' ? 'بارد' : '');
@@ -80,7 +82,7 @@ export function describeCartLine(menu: Menu, l: CartLine): LineView | null {
   const item = menu.items.find((i) => i.id === l.itemId);
   if (!item || !item.available) return null;
   const size = item.sizes[l.sizeIndex];
-  if (!size || size.price == null) return null;
+  if (!onSale(size)) return null;
   const temp = item.hot && item.cold ? l.temp : null;
   let unit = size.price;
   const meta: string[] = [];

@@ -12,6 +12,8 @@ export interface Size {
   salt?: number | null;
   /** دقائق المشي لحرق السعرات */
   walk?: number | null;
+  /** الكمية الباقية لمنتجات المتجر. غائبة = غير محدودة */
+  stock?: number;
 }
 
 export interface Category {

@@ -18,6 +18,7 @@ export const ERROR_TEXT: Record<string, string> = {
   BAD_IMAGE: 'تعذر حفظ الصورة. اختر صورة أخرى بصيغة JPG أو PNG.',
   BAD_TABLE: 'رقم الطاولة غير موجود.',
   TABLE_REQUIRED: 'حدد طاولتك أولاً.',
+  STOCK_SHORT: 'الكمية المتاحة أقل من المطلوب. خفّض العدد وحاول مرة أخرى.',
   ITEM_UNAVAILABLE: 'أحد الأصناف لم يعد متاحاً. احذفه من السلة.',
   SIZE: 'أحد الأحجام بلا سعر بعد.',
   TEMP: 'اختر ساخن أو بارد.',

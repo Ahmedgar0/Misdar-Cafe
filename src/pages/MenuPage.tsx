@@ -5,7 +5,7 @@ import { categoryLook, ItemArt } from '../components/ItemArt';
 import { ItemSheet } from '../components/ItemSheet';
 import { ServiceSheet } from '../components/ServiceSheet';
 import { ClosedNotice, Icon, WaiterButton } from '../components/ui';
-import { describeCartLine, menuSections, nutritionText, priceFrom, sar, serviceSummary } from '../lib/format';
+import { describeCartLine, menuSections, nutritionText, priceFrom, sar, serviceSummary, onSale } from '../lib/format';
 import { defaultChoices } from '../lib/pricing';
 import type { Item } from '../lib/types';
 import { useApp } from '../state';
@@ -44,7 +44,7 @@ export function MenuPage({ kind = 'menu' }: { kind?: 'menu' | 'store' }) {
   };
   // ما له حجم واحد وتقديم واحد يُضاف بضغطة، وغيره يفتح صفحته ليختار
   const quick = (item: Item) => {
-    const priced = item.sizes.map((z, k) => ({ z, k })).filter((x) => x.z.price != null);
+    const priced = item.sizes.map((z, k) => ({ z, k })).filter((x) => onSale(x.z));
     if (priced.length !== 1 || (item.hot && item.cold)) { setOpen(item); return; }
     const line = { itemId: item.id, sizeIndex: priced[0].k, temp: null, note: '', qty: 1, choices: defaultChoices(menu, item, null) };
     addLines([line]);
@@ -94,8 +94,8 @@ export function MenuPage({ kind = 'menu' }: { kind?: 'menu' | 'store' }) {
           <h2 className="h2">{cur.name}</h2>
           <div className="grid">
             {shown.map((i) => {
-              const off = !i.available || !i.sizes.some((z) => z.price != null);
-              const facts = nutritionText(i.sizes.find((z) => z.price != null));
+              const off = !i.available || !i.sizes.some(onSale);
+              const facts = nutritionText(i.sizes.find(onSale));
               return (
                 <article key={i.id} className={'prod' + (off ? ' off' : '')}>
                   <button type="button" className="prod-open" disabled={off} onClick={() => setOpen(i)}>
@@ -103,7 +103,7 @@ export function MenuPage({ kind = 'menu' }: { kind?: 'menu' | 'store' }) {
                     <b>{i.name}</b>
                     {i.description ? <span className="desc">{i.description}</span> : null}
                     {facts ? <span className="facts">{facts}</span> : null}
-                    <span className="price num">{off ? (i.available ? 'السعر لاحقاً' : 'نفد اليوم') : priceFrom(i)}</span>
+                    <span className="price num">{off ? (i.available && i.sizes.every((z) => z.price == null) ? 'السعر لاحقاً' : store ? 'نفدت الكمية' : 'نفد اليوم') : priceFrom(i)}</span>
                   </button>
                   {off ? null : <button type="button" className="add" aria-label={'أضف ' + i.name} onClick={() => quick(i)}><Icon name="plus" size={20} /></button>}
                 </article>

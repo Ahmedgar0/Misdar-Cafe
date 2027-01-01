@@ -6,6 +6,7 @@ import openTabs from '../../supabase/003_open_tabs.sql?raw';
 import customer from '../../supabase/004_customer.sql?raw';
 import menuPhotos from '../../supabase/005_menu.sql?raw';
 import store from '../../supabase/006_store.sql?raw';
+import ops from '../../supabase/007_ops.sql?raw';
 import type { Transport } from './api';
 import { OrderError } from './pricing';
 import type { Order, StaffMe } from './types';
@@ -56,6 +57,7 @@ export async function createDemoTransport(): Promise<Transport> {
       await tx.exec(customer);
       await tx.exec(menuPhotos);
       await tx.exec(store);
+      await tx.exec(ops);
       return;
     }
     await tx.exec(BOOT);
@@ -71,6 +73,7 @@ export async function createDemoTransport(): Promise<Transport> {
     await tx.exec(customer);
     await tx.exec(menuPhotos);
     await tx.exec(store);
+    await tx.exec(ops);
     await tx.query('select staff_set_pin($1)', ['1234']);
   });
 
@@ -135,6 +138,8 @@ export async function createDemoTransport(): Promise<Transport> {
       // التوقيع والإبلاغ يحتاجان الخادم ومفتاحه الخاص
       throw new OrderError('DEMO_ONLY');
     },
+
+    async publicFn() { throw new OrderError('DEMO_ONLY'); },
 
     async confirmPayment(token, orderId) {
       // لا خادم ولا بوابة دفع في الوضع التجريبي: نعتمد الدفع مباشرة بعد التحقق من ملكية الطلب

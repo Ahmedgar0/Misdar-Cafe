@@ -19,7 +19,7 @@ export function Waves({ stroke = '#5B643E', className = 'waves' }: { stroke?: st
   );
 }
 
-type IconName = 'home' | 'cup' | 'star' | 'bag' | 'plus' | 'close' | 'pin' | 'bell' | 'bean' | 'hot' | 'cold' | 'back'
+type IconName = 'home' | 'cup' | 'star' | 'bag' | 'plus' | 'close' | 'pin' | 'bell' | 'check' | 'bean' | 'hot' | 'cold' | 'back'
   | 'chart' | 'receipt' | 'users' | 'box' | 'gear' | 'clock' | 'pos' | 'next' | 'store' | 'more' | 'list' | 'shield' | 'menu' | 'print' | 'grid' | 'table';
 const PATHS: Record<IconName, ReactNode> = {
   home: <path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6h-6v6H5a1 1 0 0 1-1-1v-8z" />,
@@ -29,6 +29,7 @@ const PATHS: Record<IconName, ReactNode> = {
   plus: <path d="M12 5v14M5 12h14" />,
   close: <path d="M6 6l12 12M18 6L6 18" />,
   pin: <><path d="M12 21s-6.5-5.6-6.5-10.5a6.5 6.5 0 0 1 13 0C18.5 15.4 12 21 12 21z" /><circle cx="12" cy="10.5" r="2.3" /></>,
+  check: <path d="M5 12.5l4.5 4.5L19 7.5" />,
   bell: <path d="M6 16v-4a6 6 0 0 1 12 0v4l1.5 2h-15L6 16zM10 20a2 2 0 0 0 4 0M12 3v3" />,
   bean: <><ellipse cx="12" cy="12" rx="6.5" ry="9" transform="rotate(30 12 12)" /><path d="M8.5 18.5c3-3 1-7 3.5-9.5s3.5-2.5 4-4" /></>,
   hot: <path d="M5 11h11v5a4 4 0 0 1-4 4H9a4 4 0 0 1-4-4v-5zM16 12h1.5a2.5 2.5 0 0 1 0 5H16M8 3c-1 1.5 1 2.5 0 4M12 3c-1 1.5 1 2.5 0 4" />,

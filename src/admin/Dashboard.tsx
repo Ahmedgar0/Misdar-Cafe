@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom';
 import { sar } from '../lib/format';
 import type { Alerts, Shift } from '../lib/types';
+import { useApp } from '../state';
 import { ErrorBox, Page, rpc, useData, useStaff } from './shared';
 
 interface Dash {
@@ -24,6 +25,8 @@ export function Dashboard() {
   const { me, can } = useStaff();
   const { data: d, error } = useData(() => rpc<Dash>('staff_dashboard'), [], true);
   const { data: a } = useData(() => rpc<Alerts>('staff_alerts'), [], true);
+  const { menu } = useApp();
+  const few = (menu?.items ?? []).flatMap((i) => i.sizes.filter((z) => z.stock != null && z.stock <= 2).map((z) => ({ name: i.name + (i.sizes.length > 1 ? ' · ' + z.label : ''), stock: z.stock!, unit: z.stock ? 'باقٍ' : 'نفد' })));
   const greet = new Date().getHours() < 12 ? 'صباح الخير' : 'مساء الخير';
 
   return (
@@ -95,11 +98,12 @@ export function Dashboard() {
 
             {d.zatca ? <ZatcaCard z={d.zatca} /> : null}
 
-            <div className={'panel' + (d.lowStock.length ? ' warn' : '')}>
+            <div className={'panel' + (d.lowStock.length + few.length ? ' warn' : '')}>
               <h2>المخزون</h2>
-              {d.lowStock.length === 0 ? <p className="mute">لا مواد تحت حد إعادة الطلب.</p> : (
+              {d.lowStock.length + few.length === 0 ? <p className="mute">لا مواد تحت حد إعادة الطلب، ولا نقص في منتجات المتجر.</p> : (
                 <div className="list">
                   {d.lowStock.map((s) => <div className="li" key={s.name}><span>{s.name}</span><b className="num">{s.stock} {s.unit}</b></div>)}
+                  {few.map((s) => <div className="li" key={'s' + s.name}><span>{s.name}</span><b className="num">{s.stock ? s.unit + ' ' + s.stock : s.unit}</b></div>)}
                 </div>
               )}
               {d.unavailableItems > 0 ? <span className="small">أصناف معلّمة «نفد»: {d.unavailableItems}</span> : null}
