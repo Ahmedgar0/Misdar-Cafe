@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { CupFill } from '../components/CupFill';
 import { ReadyAlert } from '../components/ReadyAlert';
-import { CancelButton, Loading, WaiterButton, Waves } from '../components/ui';
+import { Head, CancelButton, Loading, WaiterButton, Waves } from '../components/ui';
 import { api } from '../lib/api';
 import { describeOrderLine, pickupAt, sar, tempLabel } from '../lib/format';
 import { errorText } from '../lib/pricing';
@@ -68,8 +68,8 @@ export function OrderPage() {
     return () => window.clearInterval(t);
   }, [load]);
 
-  if (!session) return <div className="screen"><Link to={'/login?next=/order/' + id} className="btn btn-ink btn-block">سجّل الدخول لمتابعة طلبك</Link></div>;
-  if (error && !order) return <div className="screen"><div className="error" role="alert">{error}</div></div>;
+  if (!session) return <div className="screen"><Head title="طلبك" back="/orders" /><Link to={'/login?next=/order/' + id} className="btn btn-ink btn-block">سجّل الدخول لمتابعة طلبك</Link></div>;
+  if (error && !order) return <div className="screen"><Head title="طلبك" back="/orders" /><div className="error" role="alert">{error}</div></div>;
   if (!order) return <Loading />;
 
   const h = headline(order);
@@ -108,7 +108,8 @@ export function OrderPage() {
   const need = menu?.settings.stampsForFree ?? 3;
 
   return (
-    <div className="screen" style={{ paddingTop: 32, gap: 18 }}>
+    <div className="screen" style={{ gap: 18 }}>
+      <Head title="طلبك" back="/orders" />
       <div className={'hero' + (cup == null ? '' : ' with-cup')} style={{ padding: '26px 22px' }}>
         <Waves />
         {cup == null ? null : <CupFill level={cup} />}

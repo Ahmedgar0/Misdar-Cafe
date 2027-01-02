@@ -8,6 +8,7 @@ import menuPhotos from '../../supabase/005_menu.sql?raw';
 import store from '../../supabase/006_store.sql?raw';
 import ops from '../../supabase/007_ops.sql?raw';
 import profile from '../../supabase/008_profile.sql?raw';
+import january from '../../supabase/menu_jan2027.sql?raw';
 import type { Transport } from './api';
 import { OrderError } from './pricing';
 import type { Order, StaffMe } from './types';
@@ -77,6 +78,7 @@ export async function createDemoTransport(): Promise<Transport> {
     await tx.exec(store);
     await tx.exec(ops);
     await tx.exec(profile);
+    await tx.exec(january);
     await tx.query('select staff_set_pin($1)', ['1234']);
   });
 

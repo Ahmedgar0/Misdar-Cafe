@@ -48,6 +48,8 @@ interface AppState {
   setQty: (key: string, qty: number) => void;
   leaveTable: () => void;
   clearCart: () => void;
+  /** خروج بطلب العميل: لا يبقى من حسابه ولا من سلته شيء على الجهاز */
+  logout: () => void;
   lastOrderId: string | null;
   setLastOrderId: (id: string | null) => void;
   /** حساب الطاولة المفتوح على هذا الجوال */
@@ -152,6 +154,13 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const removeLine = useCallback((key: string) => updateCart((c) => c.filter((l) => l.key !== key)), [updateCart]);
   const setQty = useCallback((key: string, qty: number) => updateCart((c) => c.map((l) => (l.key === key ? { ...l, qty: Math.max(1, Math.min(50, qty)) } : l))), [updateCart]);
   const clearCart = useCallback(() => updateCart(() => []), [updateCart]);
+  const logout = useCallback(() => {
+    setSession(null);
+    updateCart(() => []);
+    setDropped([]);
+    setLastOrderIdState(null);
+    save(local, 'misdar.lastOrder', null);
+  }, [setSession, updateCart]);
   // صنف نفد أو حُذف أو أُلغي حجمه: يخرج من السلة ويُخبَر العميل باسمه
   useEffect(() => {
     if (!menu || !fresh.current) return;
@@ -168,9 +177,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   const value = useMemo<AppState>(() => ({
     menu, menuError, reloadMenu, session, setSession, loyalty, history, profile, refreshMe, service, setService,
-    cart, addLines, removeLine, setQty, clearCart, dropped, clearDropped, leaveTable, lastOrderId, setLastOrderId, tab, setTab,
+    cart, addLines, removeLine, setQty, clearCart, logout, dropped, clearDropped, leaveTable, lastOrderId, setLastOrderId, tab, setTab,
   }), [menu, menuError, reloadMenu, session, setSession, loyalty, history, profile, refreshMe, service, setService,
-    cart, addLines, removeLine, setQty, clearCart, dropped, clearDropped, leaveTable, lastOrderId, setLastOrderId, tab, setTab]);
+    cart, addLines, removeLine, setQty, clearCart, logout, dropped, clearDropped, leaveTable, lastOrderId, setLastOrderId, tab, setTab]);
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

@@ -1,23 +1,28 @@
-import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
+import { Link, Outlet, useLocation } from 'react-router-dom';
 import { api } from '../lib/api';
-import { describeCartLine, sar, storeShown } from '../lib/format';
+import { storeShown } from '../lib/format';
 import { useApp } from '../state';
+import { CartDock } from './CartDock';
 import { Seo } from './Seo';
 import { Icon, Loading } from './ui';
 
 export function Shell() {
-  const { menu, menuError, reloadMenu, cart, tab, service } = useApp();
+  const { menu, menuError, reloadMenu, tab, service } = useApp();
   const { pathname } = useLocation();
   const atTable = service.type === 'dinein' && service.table != null && tab?.table === service.table;
-  const views = menu ? cart.map((l) => ({ l, v: describeCartLine(menu, l) })).filter((x) => x.v) : [];
-  const count = views.reduce((a, x) => a + x.l.qty, 0);
-  const total = views.reduce((a, x) => a + x.v!.unit * x.l.qty, 0);
   const store = !!menu && storeShown(menu);
-  // في القائمة والمتجر يحل شريط السلة محل شريط التنقل، وفي بقية الصفحات يعلوه
-  const docked = (pathname === '/menu' || pathname === '/store') && count > 0;
-  const floating = count > 0 && ['/', '/rewards', '/more', '/orders', '/info', '/faq', '/terms', '/profile'].includes(pathname);
+  // الصفحة الفرعية تبقي تبويبها الأم مضاءً، فيعرف العميل أين هو
+  const under = (...p: string[]) => p.some((x) => pathname === x || pathname.startsWith(x + '/'));
+  type Tab = [string, Parameters<typeof Icon>[0]['name'], string, boolean];
+  const tabs: Tab[] = [
+    ['/', 'home', 'الرئيسية', pathname === '/'],
+    ['/menu', 'cup', 'القائمة', under('/menu')],
+    ...(store ? [['/store', 'store', 'المتجر', under('/store')] as Tab] : []),
+    atTable ? ['/tab/' + tab!.token, 'receipt', 'حسابي', under('/tab')] : ['/orders', 'list', 'طلباتي', under('/orders', '/order', '/pay')],
+    ['/more', 'more', 'المزيد', under('/more', '/rewards', '/profile', '/info', '/faq', '/terms', '/privacy', '/feedback', '/login') || (atTable && under('/orders', '/order'))],
+  ];
   return (
-    <div className={'shop' + (floating ? ' with-cart' : '')}>
+    <div className="shop">
       <div className="bg" aria-hidden="true" />
       <Seo menu={menu} path={pathname} />
       {api.mode === 'demo' ? <div className="demo-strip">وضع تجريبي: البيانات محفوظة في هذا المتصفح فقط</div> : null}
@@ -27,14 +32,13 @@ export function Shell() {
           <button type="button" className="btn btn-olive" onClick={() => void reloadMenu()}>إعادة المحاولة</button>
         </div>
       ) : menu ? <Outlet /> : <Loading />}
-      {floating ? <Link to="/cart" className="cart-bar mini"><span>عرض السلة ({count})</span><span className="num">{sar(total)}</span></Link> : null}
-      {docked ? null : <nav className="nav" aria-label="التنقل الرئيسي">
-        {atTable ? <NavLink to={'/tab/' + tab!.token}><Icon name="receipt" />حساب الطاولة</NavLink> : <NavLink to="/" end><Icon name="home" />الرئيسية</NavLink>}
-        <NavLink to="/menu"><Icon name="cup" />القائمة</NavLink>
-        {store ? <NavLink to="/store"><Icon name="store" />المتجر</NavLink> : null}
-        <NavLink to="/orders"><Icon name="list" />طلباتي</NavLink>
-        <NavLink to="/more"><Icon name="more" />المزيد</NavLink>
-      </nav>}
+      <CartDock />
+      <nav className="nav" aria-label="التنقل الرئيسي">
+        {tabs.map(([to, icon, label, on]) => (
+          <Link key={to} to={to} className={on ? 'active' : undefined} aria-current={on ? 'page' : undefined}
+            onClick={(e) => { if (pathname === to) { e.preventDefault(); window.scrollTo({ top: 0, behavior: 'smooth' }); } }}><Icon name={icon} />{label}</Link>
+        ))}
+      </nav>
     </div>
   );
 }

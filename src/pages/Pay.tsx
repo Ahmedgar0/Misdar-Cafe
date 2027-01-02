@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { Loading } from '../components/ui';
+import { Head, Loading } from '../components/ui';
 import { api } from '../lib/api';
 import { sar } from '../lib/format';
 import { errorText } from '../lib/pricing';
@@ -71,12 +71,12 @@ export function Pay() {
     }
   };
 
-  if (error && !order) return <div className="screen"><div className="error" role="alert">{error}</div></div>;
+  if (error && !order) return <div className="screen"><Head title="الدفع" back="/orders" /><div className="error" role="alert">{error}</div></div>;
   if (!order) return <Loading />;
 
   return (
     <div className="screen">
-      <h1 className="title">الدفع</h1>
+      <Head title="الدفع" back="/orders" />
       <div className="card row">
         <span>طلب <b dir="ltr" className="ltr">{order.number}</b></span>
         <b className="num" style={{ fontSize: 18 }}>{sar(order.total)}</b>
@@ -123,7 +123,7 @@ export function PayReturn() {
   if (!error) return <Loading text="جارٍ تأكيد الدفع" />;
   return (
     <div className="screen">
-      <h1 className="title">لم يكتمل الدفع</h1>
+      <Head title="لم يكتمل الدفع" back="/orders" />
       <div className="error" role="alert">{error}</div>
       {orderId ? <Link to={'/pay/' + orderId} className="btn btn-ink btn-block">أعد المحاولة</Link> : null}
       <Link to="/" className="btn btn-plain">العودة إلى الرئيسية</Link>

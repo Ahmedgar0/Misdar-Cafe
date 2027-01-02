@@ -470,11 +470,14 @@ textarea.input { padding: 12px 14px; min-height: 92px; line-height: 1.6; resize:
 .nav a { color: var(--ink); font-size: 12px; }
 .nav a.active { background: var(--olive); color: #fff; font-weight: 700; }
 
-.cart-dock { position: fixed; bottom: 16px; inset-inline: 0; z-index: 20; width: calc(100% - 36px); max-width: 444px; margin: 0 auto; display: flex; flex-direction: column; gap: 8px; }
-.cart-bar { min-height: 64px; padding: 0 24px; border-radius: 999px; background: var(--ink); color: #fff; box-shadow: var(--float); display: flex; align-items: center; justify-content: space-between; font-size: 16px; font-weight: 700; text-decoration: none; }
+.cart-bar { position: fixed; bottom: 92px; inset-inline: 0; z-index: 19; width: calc(100% - 36px); max-width: 444px; height: 58px; margin: 0 auto; padding: 5px; border-radius: 999px; background: var(--ink); color: #fff; box-shadow: var(--float); display: flex; align-items: center; }
+.cart-bar a { flex: 1; align-self: stretch; padding-inline: 20px 14px; border-radius: 999px; color: #fff; font-size: 15.5px; font-weight: 700; text-decoration: none; display: flex; align-items: center; justify-content: space-between; }
+.cart-bar button { flex-shrink: 0; width: 48px; height: 48px; border: 0; border-radius: 50%; background: rgba(255, 255, 255, 0.13); color: #fff; display: grid; place-items: center; }
+.cart-bubble { position: fixed; bottom: 92px; inset-inline-end: max(18px, calc(50% - 222px)); z-index: 19; width: 56px; height: 56px; border-radius: 50%; background: var(--ink); color: #fff; box-shadow: var(--float); display: grid; place-items: center; }
+.cart-bubble b { position: absolute; top: -4px; inset-inline-start: -4px; min-width: 24px; height: 24px; padding: 0 6px; border-radius: 999px; background: #8d9a4a; color: #fff; font-size: 13px; line-height: 24px; text-align: center; box-shadow: 0 0 0 2px var(--off); }
+.toast.added { position: fixed; bottom: 158px; inset-inline: 0; z-index: 20; width: calc(100% - 36px); max-width: 444px; margin: 0 auto; }
 .toast { padding: 6px 18px; border-radius: 22px; background: var(--surf); color: var(--ink); box-shadow: var(--float); font-size: 13px; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .toast button { flex-shrink: 0; min-height: 44px; border: 0; background: transparent; color: var(--olive); font-weight: 700; text-decoration: underline; }
-.menu.has-cart { padding-bottom: 156px; }
 
 /* ورقة الصنف */
 .sheet { background: var(--off); }
@@ -541,8 +544,7 @@ textarea.input { padding: 12px 14px; min-height: 92px; line-height: 1.6; resize:
 /* المزيد وطلباتي والملاحظات والإعلان */
 .nav { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); }
 .nav a { font-size: 11.5px; white-space: nowrap; }
-.cart-bar.mini { position: fixed; bottom: 92px; inset-inline: 0; z-index: 19; width: calc(100% - 36px); max-width: 444px; margin: 0 auto; min-height: 56px; }
-.with-cart > .home, .with-cart > .screen { padding-bottom: 176px; }
+.with-cart .home, .with-cart .screen, .with-cart .menu { padding-bottom: 176px; }
 .order-card { display: flex; flex-direction: column; gap: 12px; }
 .order-card > a { color: inherit; text-decoration: none; display: flex; flex-direction: column; gap: 12px; }
 .order-body { display: flex; align-items: center; gap: 12px; }
@@ -667,14 +669,13 @@ textarea.input { padding: 12px 14px; min-height: 92px; line-height: 1.6; resize:
 .promo { min-height: 128px; border-radius: 28px; }
 .promo.latte { background: #ebdfca; } .promo.sage { background: #e4e5d3; }
 .sec { padding-top: 38px; }
-.rounds { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 30px 12px; }
-.rounds a { color: var(--ink); text-align: center; text-decoration: none; display: flex; flex-direction: column; align-items: center; gap: 14px; }
-.rounds b { font-size: 15px; font-weight: 700; }
+.rounds { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 26px 8px; }
+.rounds a { color: var(--ink); text-align: center; text-decoration: none; display: flex; flex-direction: column; align-items: center; gap: 10px; }
+.rounds b { font-size: 13px; font-weight: 700; line-height: 1.5; }
 .rounds .round { width: min(128px, 84%); aspect-ratio: 1; border-radius: 50%; position: relative; }
 .rounds .round img { position: absolute; inset: -9%; width: 118%; height: 118%; object-fit: contain; }
 .round.sun, .round.sage { background: var(--sun-soft); }
-.rounds a:last-child:nth-child(odd) { grid-column: 1 / -1; }
-.rounds a:last-child:nth-child(odd) .round { width: 128px; }
+.rounds a:last-child:nth-child(3n + 1) { grid-column: 2; }
 .cafe-card, .loyal { box-shadow: 0 12px 30px rgba(74, 82, 48, 0.1); }
 
 /* القائمة */
@@ -686,6 +687,7 @@ textarea.input { padding: 12px 14px; min-height: 92px; line-height: 1.6; resize:
 .tabs-bar [aria-current='true'] { background: var(--surf); color: var(--ink); font-weight: 800; box-shadow: 0 3px 12px rgba(58, 42, 26, 0.13); }
 .part { padding-top: 36px; scroll-margin-top: 54px; }
 .grid { gap: 30px 10px; }
+.grid > .prod:last-child:nth-child(odd) { grid-column: 1 / -1; justify-self: center; width: calc(50% - 5px); }
 .prod { background: transparent; border-radius: 0; }
 .prod.off { opacity: 1; }
 .prod.off .art, .prod.off b { opacity: 0.45; }
@@ -770,7 +772,11 @@ textarea.input { padding: 12px 14px; min-height: 92px; line-height: 1.6; resize:
 .head.stuck { background: rgba(250, 248, 236, 0.66); -webkit-backdrop-filter: blur(16px) saturate(1.6); backdrop-filter: blur(16px) saturate(1.6); }
 .head.stuck::after { opacity: 1; }
 .head h1 { font-size: 20px; font-weight: 800; text-align: center; }
-.head-back { position: absolute; top: 12px; inset-inline-start: 14px; width: 46px; height: 46px; border-radius: 50%; color: var(--ink); display: grid; place-items: center; }
+.head-extra { position: absolute; top: 12px; inset-inline-end: 16px; min-height: 46px; display: flex; align-items: center; }
+.head-text { min-height: 46px; padding: 0 8px; border: 0; background: none; color: #a13328; font-size: 14px; font-weight: 700; }
+.ask { display: flex; flex-direction: column; gap: 14px; }
+.more-items { min-height: 50px; gap: 8px; }
+.head-back { border: 0; background: none; position: absolute; top: 12px; inset-inline-start: 14px; width: 46px; height: 46px; border-radius: 50%; color: var(--ink); display: grid; place-items: center; }
 .head-back svg { transform: scaleX(-1); }
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) { .head.stuck { background: rgba(250, 248, 236, 0.96); } }
 @media (prefers-reduced-transparency: reduce) { .head.stuck { background: var(--surf); } }

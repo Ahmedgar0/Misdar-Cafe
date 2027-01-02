@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { Link, useLocation, useSearchParams } from 'react-router-dom';
 import { Footer } from '../components/Footer';
 import { categoryLook, ItemArt } from '../components/ItemArt';
 import { ItemSheet } from '../components/ItemSheet';
 import { ServiceSheet } from '../components/ServiceSheet';
 import { ClosedNotice, Icon, WaiterButton } from '../components/ui';
-import { describeCartLine, menuSections, nutritionText, priceFrom, sar, serviceSummary, onSale } from '../lib/format';
+import { describeCartLine, menuSections, nutritionText, priceFrom, serviceSummary, onSale } from '../lib/format';
+import { isRestoring } from '../lib/history';
 import { quickLine } from '../lib/moment';
 import type { Item } from '../lib/types';
 import { useApp } from '../state';
@@ -39,6 +40,7 @@ export function MenuPage({ kind = 'menu' }: { kind?: 'menu' | 'store' }) {
   }, [added]);
 
   const cat = params.get('cat');
+  const { key } = useLocation();
   const jump = useCallback((id: string, smooth: boolean) => {
     const el = document.getElementById('cat-' + id);
     if (!el) return;
@@ -49,8 +51,10 @@ export function MenuPage({ kind = 'menu' }: { kind?: 'menu' | 'store' }) {
   // رابط قسم بعينه، من الرئيسية مثلاً
   const ready = sections.length > 0;
   useEffect(() => {
-    if (!ready) return;
-    if (cat) jump(cat, false); else window.scrollTo(0, 0);
+    // الرجوع إلى القائمة يبقي العميل عند الصنف الذي كان عنده
+    if (!ready || !cat || isRestoring(key)) return;
+    jump(cat, false);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ready, cat, jump]);
   useEffect(() => {
     if (!sections.length) return;
@@ -75,9 +79,6 @@ export function MenuPage({ kind = 'menu' }: { kind?: 'menu' | 'store' }) {
   if (!menu) return null;
   const atTable = service.type === 'dinein' && service.table != null;
   const mine = tab && atTable && tab.table === service.table ? tab : null;
-  const views = cart.map((l) => ({ l, v: describeCartLine(menu, l) })).filter((x) => x.v);
-  const total = views.reduce((a, x) => a + x.v!.unit * x.l.qty, 0);
-  const count = views.reduce((a, x) => a + x.l.qty, 0);
   const all = sections.flatMap((c) => c.items);
   // ما له حجم واحد وتقديم واحد يُضاف بضغطة، وغيره يفتح صفحته ليختار
   const quick = (item: Item) => {
@@ -96,7 +97,7 @@ export function MenuPage({ kind = 'menu' }: { kind?: 'menu' | 'store' }) {
   };
 
   return (
-    <div className={'menu' + (count ? ' has-cart' : '')}>
+    <div className="menu">
       <header className="top">
         {store ? (
           <div className="where"><h1>المتجر</h1><span>تطلبه من هنا، وتستلمه من المقهى</span></div>
@@ -154,12 +155,7 @@ export function MenuPage({ kind = 'menu' }: { kind?: 'menu' | 'store' }) {
         <Footer />
       </div>
 
-      {count ? (
-        <div className="cart-dock">
-          {added ? <div className="toast" role="status"><span>أُضيف: {added.text}</span><button type="button" onClick={customize}>تعديل</button></div> : null}
-          <Link to="/cart" className="cart-bar"><span>{atTable ? 'راجع وأرسل' : 'عرض السلة'} ({count})</span><span className="num">{sar(total)}</span></Link>
-        </div>
-      ) : null}
+      {added ? <div className="toast added" role="status"><span>أُضيف: {added.text}</span><button type="button" onClick={customize}>تعديل</button></div> : null}
       {svcOpen ? <ServiceSheet onClose={() => setSvcOpen(false)} /> : null}
       {open ? <ItemSheet item={open} initialTemp={null} onClose={() => setOpen(null)} /> : null}
     </div>

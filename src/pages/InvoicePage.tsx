@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { useParams } from 'react-router-dom';
 import { PrintHost, Receipt, printInvoice, useInvoiceQr } from '../components/Receipt';
 import { Loading } from '../components/ui';
+import { useBack } from '../lib/history';
 import { api } from '../lib/api';
 import { errorText } from '../lib/pricing';
 import type { Invoice } from '../lib/types';
@@ -11,6 +12,7 @@ export function InvoicePage() {
   const { id = '' } = useParams();
   const [inv, setInv] = useState<Invoice | null | undefined>(undefined);
   const [error, setError] = useState('');
+  const back = useBack('/');
   const qr = useInvoiceQr(inv ?? null);
   useEffect(() => {
     api.getInvoice(id).then(setInv).catch((e) => { setError(errorText(e)); setInv(null); });
@@ -21,7 +23,7 @@ export function InvoicePage() {
       {inv ? (
         <>
           <div className="row no-print" style={{ marginBottom: 16 }}>
-            <Link to="/" className="btn btn-plain">الرئيسية</Link>
+            <button type="button" className="btn btn-plain" onClick={back}>رجوع</button>
             <button type="button" className="btn btn-ink" onClick={() => printInvoice(inv, 'a4')}>طباعة أو حفظ PDF</button>
           </div>
           <Receipt inv={inv} size="a4" qr={qr} />

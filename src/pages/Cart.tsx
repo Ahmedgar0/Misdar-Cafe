@@ -4,7 +4,7 @@ import { ItemArt } from '../components/ItemArt';
 import { ItemSheet } from '../components/ItemSheet';
 import { JoinPanel } from '../components/JoinPanel';
 import { ServiceSheet } from '../components/ServiceSheet';
-import { ClosedNotice, Icon, ServiceBar, Sheet, Waves } from '../components/ui';
+import { ClosedNotice, Head, Icon, ServiceBar, Sheet, Waves } from '../components/ui';
 import { api } from '../lib/api';
 import { describeCartLine, priceFrom, sar } from '../lib/format';
 import { computeTotals, errorText, freeCupReady, needsArrival } from '../lib/pricing';
@@ -26,6 +26,7 @@ export function Cart() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [join, setJoin] = useState(false);
+  const [sure, setSure] = useState(false);
   const [pick, setPick] = useState<Item | null>(null);
 
   const views = menu ? cart.map((l) => ({ l, v: describeCartLine(menu, l) })) : [];
@@ -113,7 +114,13 @@ export function Cart() {
 
   return (
     <div className="screen">
-      <h1 className="title">السلة</h1>
+      <Head title="السلة" back="/menu" extra={lines.length ? <button type="button" className="head-text" onClick={() => setSure(true)}>تفريغ</button> : null} />
+      {sure && lines.length ? (
+        <div className="card ask" role="alert">
+          <b>تفريغ السلة كاملة؟</b>
+          <div className="two"><button type="button" className="btn btn-red" onClick={() => { clearCart(); setFree(null); setSure(false); }}>فرّغ السلة</button><button type="button" className="btn btn-soft" onClick={() => setSure(false)}>تراجع</button></div>
+        </div>
+      ) : null}
       <ServiceBar onOpen={() => setSvcOpen(true)} />
       {tab && atTable && tab.table === service.table ? <Link to={'/tab/' + tab.token} className="btn-text" style={{ alignSelf: 'flex-start' }}>ما طلبته حتى الآن</Link> : null}
 
@@ -161,6 +168,8 @@ export function Cart() {
           </div>
         ) : null}
       </div>
+
+      {lines.length ? <Link to="/menu" className="btn btn-soft more-items"><Icon name="plus" size={18} /> أضف أصنافاً أخرى</Link> : null}
 
       {pair ? (
         <section className="pair" aria-label="إضافة مقترحة">

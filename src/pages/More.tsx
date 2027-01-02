@@ -33,7 +33,7 @@ function Ring({ value }: { value: number }) {
 }
 
 export function More() {
-  const { menu, session, setSession, loyalty, profile } = useApp();
+  const { menu, session, logout, cart, loyalty, profile } = useApp();
   const [sure, setSure] = useState(false);
   if (!menu) return null;
   const s = menu.settings;
@@ -91,7 +91,7 @@ export function More() {
         <Group title="الحساب">
           <Row to="/profile" icon="id" title="الملف الشخصي" sub={profile?.name || 'اسمك ويوم ميلادك'} />
           {sure ? (
-            <div className="bye"><b>تسجيل الخروج من هذا الجهاز؟</b><div className="two"><button type="button" className="btn btn-red" onClick={() => { setSession(null); setSure(false); }}>سجّل الخروج</button><button type="button" className="btn btn-soft" onClick={() => setSure(false)}>تراجع</button></div></div>
+            <div className="bye"><b>تسجيل الخروج من هذا الجهاز؟</b>{cart.length ? <span className="small mute">ستُفرَّغ سلتك أيضاً.</span> : null}<div className="two"><button type="button" className="btn btn-red" onClick={() => { logout(); setSure(false); }}>سجّل الخروج</button><button type="button" className="btn btn-soft" onClick={() => setSure(false)}>تراجع</button></div></div>
           ) : (
             <button type="button" className="more-row red" onClick={() => setSure(true)}>
               <span className="more-ic"><Icon name="logout" size={25} /></span><span className="more-in"><span className="grow"><b>تسجيل الخروج</b><span dir="ltr" className="num">{session.phone}</span></span></span>
@@ -114,7 +114,8 @@ const STATUS: Record<OrderStatus, string> = {
 const OVER: OrderStatus[] = ['done', 'cancelled', 'refunded'];
 
 export function MyOrders() {
-  const { menu, session, addLines } = useApp();
+  const { menu, session, addLines, service, tab } = useApp();
+  const atTable = service.type === 'dinein' && service.table != null && tab?.table === service.table;
   const [orders, setOrders] = useState<Order[] | null>(null);
   const [view, setView] = useState<'live' | 'past'>('past');
   const [error, setError] = useState('');
@@ -134,15 +135,15 @@ export function MyOrders() {
   }, [session]);
   if (!menu) return null;
   if (!session) return (
-    <div className="screen"><h1 className="title">طلباتي</h1>
+    <div className="screen"><Head title="طلباتي" back={atTable ? '/more' : undefined} />
       <div className="dashed"><span>سجّل دخولك لترى طلباتك السابقة. من طلب من طاولته يتابع طلبه من «حساب الطاولة».</span><Link to="/login?next=/orders" className="btn btn-olive">تسجيل الدخول</Link></div></div>
   );
-  if (!orders) return error ? <div className="screen"><div className="error" role="alert">{error}</div></div> : <Loading />;
+  if (!orders) return error ? <div className="screen"><Head title="طلباتي" /><div className="error" role="alert">{error}</div></div> : <Loading />;
   const live = orders.filter((o) => !OVER.includes(o.status));
   const list = view === 'live' ? live : orders.filter((o) => OVER.includes(o.status));
   return (
     <div className="screen">
-      <h1 className="title">طلباتي</h1>
+      <Head title="طلباتي" back={atTable ? '/more' : undefined} />
       <div className="switch" role="group" aria-label="نوع الطلبات">
         <button type="button" aria-pressed={view === 'live'} onClick={() => setView('live')}>الجارية{live.length ? ` (${live.length})` : ''}</button>
         <button type="button" aria-pressed={view === 'past'} onClick={() => setView('past')}>السابقة</button>

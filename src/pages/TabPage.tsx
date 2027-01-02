@@ -2,8 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { CupFill } from '../components/CupFill';
 import { ItemArt } from '../components/ItemArt';
-import { Logo } from '../components/Logo';
-import { CancelButton, Icon, Loading, WaiterButton, Waves } from '../components/ui';
+import { Head, CancelButton, Icon, Loading, WaiterButton, Waves } from '../components/ui';
 import { api } from '../lib/api';
 import { describeOrderLine, onSale, sar } from '../lib/format';
 import { errorText } from '../lib/pricing';
@@ -57,7 +56,7 @@ export function TabPage() {
     if (t && live && !t.linked && session) void api.linkTab(token, session.token).then(setT).catch(() => {});
   }, [t, live, session, token]);
 
-  if (error && !t) return <div className="screen"><div className="error" role="alert">{error}</div><Link to="/" className="btn btn-plain">الرئيسية</Link></div>;
+  if (error && !t) return <div className="screen"><Head title="حسابي" back="/" /><div className="error" role="alert">{error}</div><Link to="/" className="btn btn-plain">الرئيسية</Link></div>;
   if (!t || !menu) return <Loading />;
   const canAgain = (l: OrderLine) => { const m = menu.items.find((x) => x.id === l.itemId); return !!m?.available && onSale(m.sizes[l.sizeIndex]); };
   const heroItem = (() => { const l = [...t.rounds].reverse().find((r) => r.status !== 'cancelled')?.lines[0]; return l ? menu.items.find((x) => x.id === l.itemId) : undefined; })();
@@ -83,10 +82,7 @@ export function TabPage() {
 
   return (
     <div className="screen tabpage">
-      <header className="top" style={{ padding: 0 }}>
-        <Logo height={51} />
-        {live ? <WaiterButton table={t.table} compact /> : null}
-      </header>
+      <Head title="حسابي" back="/menu" extra={live ? <WaiterButton table={t.table} compact /> : null} />
       <div className="tab-hero">
         <Waves />
         <div className="tab-hero-text">

@@ -112,7 +112,7 @@ export function Home() {
       <section className="pad sec">
         <div className="heading"><h2>القائمة</h2>
           <button type="button" className="svc-pill" onClick={() => setSvcOpen(true)}>{serviceSummary(service)}<Icon name="down" size={16} /></button></div>
-        {dine ? <WaiterButton table={service.table} /> : null}
+        {dine ? <div style={{ margin: '4px 0 22px', display: 'grid', justifyItems: 'center' }}><WaiterButton table={service.table} /></div> : null}
         <div className="rounds">
           {sections.map((c) => {
             const look = categoryLook(c, menu.items);

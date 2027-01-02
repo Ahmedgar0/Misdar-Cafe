@@ -2,23 +2,40 @@ import { useEffect, useState } from 'react';
 import { api } from '../lib/api';
 import type { Category, Item } from '../lib/types';
 
-const norm = (s: string) => s.replace(/[أإآ]/g, 'ا');
+/** أسماء القائمة تُكتب أحياناً بالتشكيل، فنقارنها بدونه */
+const norm = (s: string) => s.replace(/[\u064B-\u0652]/g, '').replace(/[أإآ]/g, 'ا');
 
 /** صورة الاستوديو الأقرب إلى الصنف، تظهر حتى يضيف المالك صورته */
 function productOf(i: Pick<Item, 'name' | 'hot' | 'cold'>): string {
   const n = norm(i.name);
   const has = (...w: string[]) => w.some((x) => n.includes(x));
   if (/(^|\s)(ال)?بن(\s|$)|محصول|محاصيل/.test(n)) return 'bag';
-  if (n.includes('صينية')) return 'tray';
+  if (/صينية|جبنة في جبنة/.test(n)) return 'tray';
   if (/فنج[اي]|فناج/.test(n)) return 'fanajin-2';
   if (has('سودانية')) return 'jebena-2';
   if (has('جبن')) return 'pot-2';
   if (has('مقنن')) return 'muq';
+  if (has('شيك')) return 'shake';
+  if (has('كركد')) return i.cold && !i.hot ? 'karkadi' : 'karkhot';
+  if (has('يانسون')) return 'yansoon';
+  if (has('شاي') && has('اخضر')) return 'greentea';
+  if (has('تبلدي', 'قنقليز', 'قونقليز')) return 'tabaldi';
+  if (has('عرديب', 'تمر هندي')) return 'aradeeb';
+  if (has('ليمون')) return 'lemon';
+  if (has('برتقال')) return 'orange';
+  if (has('مانجو')) return 'mango';
+  if (has('افوكادو')) return 'avocado';
   if (has('شاي')) return has('حليب') ? 'milktea' : 'redtea';
   if (has('لقيمات')) return 'luq';
+  if (has('بسبوسة')) return 'basbousa';
+  if (has('كنافة')) return 'kunafa';
+  if (has('اصابع', 'صباع')) return 'asabe';
+  if (has('كعب')) return 'kaab';
   if (has('باسطة', 'بسطة', 'بقلاوة')) return 'baklava';
+  if (has('كيك', 'تورتة')) return 'cake';
+  if (has('كريم كرام')) return 'flan';
   if (has('كوكيز', 'بسكويت')) return 'cookie';
-  if (has('مديدة')) return 'madeeda';
+  if (has('مديدة')) return has('دخن') ? 'mdokhn' : has('تمر', 'بلح') ? 'mtamr' : has('مشكل') ? 'mmix' : 'madeeda';
   if (has('ماتشا')) return 'matcha';
   if (has('اسبريسو')) return 'espresso';
   if (has('سبانيش', 'ايس', 'مثلج')) return 'iced';
@@ -62,7 +79,11 @@ export function categoryLook(c: Category, items: Item[]): { tone: string; img: s
   const n = norm(c.name);
   if (/(^|\s)(ال)?بن(\s|$)|محصول|محاصيل/.test(n)) return { tone: 'latte', img: productSrc('beans') };
   if (/اوان|ادوات|جبن/.test(n)) return { tone: 'sage', img: productSrc('pot-2') };
+  if (n.includes('مشروبات سودانية')) return { tone: 'rose', img: productSrc('karkadi') };
   if (n.includes('سودان')) return { tone: 'sage', img: productSrc('jebena-2') };
+  if (/عصير|عصائر|شيك/.test(n)) return { tone: 'honey', img: productSrc('orange') };
+  if (n.includes('باسط')) return { tone: 'honey', img: productSrc('baklava') };
+  if (n.includes('مديد')) return { tone: 'latte', img: productSrc('mdokhn') };
   if (n.includes('شاي')) return { tone: 'rose', img: productSrc('redtea') };
   if (n.includes('قهوة')) return { tone: 'latte', img: productSrc('cups') };
   if (/حل[اىو]|حلويات/.test(n)) return { tone: 'honey', img: productSrc('luq') };

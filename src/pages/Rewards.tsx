@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Logo } from '../components/Logo';
 import { Link } from 'react-router-dom';
-import { Icon, StampRow, Waves } from '../components/ui';
+import { Head, Icon, StampRow, Waves } from '../components/ui';
 import { sar, stampMessage, timeAgo } from '../lib/format';
 import type { LedgerEntry } from '../lib/types';
 import { useApp } from '../state';
@@ -36,10 +36,7 @@ export function Rewards() {
 
   return (
     <div className="screen" style={{ gap: 18 }}>
-      <div className="row">
-        <h1 className="title">مكافآتي</h1>
-        {session ? null : <Link to="/login?next=/rewards" className="pill">تسجيل الدخول</Link>}
-      </div>
+      <Head title="مكافآتي" back="/more" />
 
       <div className="dark-card">
         <Waves />
@@ -63,6 +60,7 @@ export function Rewards() {
         </div>
       </div>
 
+      {session ? null : <Link to="/login?next=/rewards" className="btn btn-olive btn-block">تسجيل الدخول</Link>}
       {session && (loyalty?.stamps ?? 0) >= s.stampsForFree ? <Link to="/cart" className="btn btn-ink btn-block">اختر كوبك المجاني</Link> : null}
 
       <div className="card faq">

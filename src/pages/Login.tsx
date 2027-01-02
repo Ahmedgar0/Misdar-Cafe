@@ -1,5 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom';
+import { Head } from '../components/ui';
 import { api } from '../lib/api';
 import { errorText } from '../lib/pricing';
 import { useApp } from '../state';
@@ -42,7 +43,7 @@ export function Login() {
 
   return (
     <form className="screen" onSubmit={submit}>
-      <h1 className="title">تسجيل الدخول</h1>
+      <Head title="تسجيل الدخول" back="/more" />
       <p className="mute">رقم جوالك هو حسابك. به تُحفظ أختامك ونقاطك وطلباتك.</p>
       <div className="field">
         <label htmlFor="phone">رقم الجوال</label>

@@ -5,7 +5,7 @@ import { defaultChoices } from './pricing';
 export type DayPart = 'morning' | 'noon' | 'evening' | 'night';
 type Line = Omit<CartLine, 'key'>;
 
-const norm = (s: string) => s.replace(/[أإآ]/g, 'ا');
+const norm = (s: string) => s.replace(/[\u064B-\u0652]/g, '').replace(/[أإآ]/g, 'ا');
 export const riyadhHour = (d = new Date()): number => (d.getUTCHours() + 3) % 24;
 export function dayPart(h = riyadhHour()): DayPart {
   return h >= 5 && h < 12 ? 'morning' : h >= 12 && h < 17 ? 'noon' : h >= 17 && h < 21 ? 'evening' : 'night';
@@ -19,9 +19,9 @@ export const GREETING: Record<DayPart, [string, string]> = {
 /** ما يناسب كل وقت، بالترتيب */
 const PICKS: Record<DayPart, RegExp[]> = {
   morning: [/شاي.*حليب/, /لقيمات/, /مقنن/, /لاتيه/],
-  noon: [/سبانيش|مثلج|بارد/, /امريكانو/, /ماتشا/, /كوكيز/],
-  evening: [/صينية/, /باسط/, /مقنن/, /لقيمات/],
-  night: [/صينية/, /باسط/, /شاي احمر/, /لقيمات/, /كابتشينو/],
+  noon: [/كركدي بارد/, /ليمون/, /سبانيش|مثلج|بارد/, /كوكيز/],
+  evening: [/جبنة في جبنة/, /باسط/, /مقنن/, /لقيمات/],
+  night: [/جبنة في جبنة/, /باسط/, /شاي احمر/, /لقيمات/, /كابتشينو/],
 };
 export const sellable = (i: Item): boolean => i.available && i.sizes.some(onSale);
 
@@ -57,14 +57,16 @@ export function usualOrder(menu: Menu, orders: Order[]): { lines: Line[]; total:
 export function quickLine(menu: Menu, item: Item): Line | null {
   const priced = item.sizes.map((z, k) => ({ z, k })).filter((x) => onSale(x.z));
   if (priced.length !== 1 || (item.hot && item.cold)) return null;
+  // نكهة بلا خيار «سادة» لا نختارها عن العميل
+  if (menu.groups.some((g) => !g.multi && item.groupIds.includes(g.id) && !/سادة|بدون|عادي|متوسط|وسط|كامل|خفيف/.test(g.options[g.defaultIndex]?.label ?? 'سادة'))) return null;
   return { itemId: item.id, sizeIndex: priced[0].k, temp: null, note: '', qty: 1, choices: defaultChoices(menu, item, null) };
 }
 
-const SWEET = /لقيمات|كوكيز|باسط|بسطة|بقلاوة|مديدة|كيك/;
+const SWEET = /لقيمات|كوكيز|باسط|بسطة|بقلاوة|مديدة|كيك|كنافة|اصابع|كعب الغزال|كريم كرام/;
 function course(i: Item, cats: Category[]): 'sweet' | 'drink' | null {
   const c = cats.find((x) => x.id === i.categoryId);
   if (!c || c.kind === 'store') return null;
-  if (SWEET.test(norm(i.name)) || /حل[اىو]|باسط/.test(norm(c.name))) return 'sweet';
+  if (SWEET.test(norm(i.name)) || /حل[اىو]|باسط|مديد/.test(norm(c.name))) return 'sweet';
   return i.hot || i.cold || /قهوة|شاي|مشروب|عصير|عصائر/.test(norm(c.name)) ? 'drink' : null;
 }
 /** ما ينقص الطلب: حلا لمن طلب مشروباً، ومشروب لمن طلب حلا */

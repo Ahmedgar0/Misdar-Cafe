@@ -1,6 +1,7 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { api } from '../lib/api';
+import { useBack } from '../lib/history';
 import { errorText } from '../lib/pricing';
 import { dayText, riyadhDay, serviceSummary, stampMessage } from '../lib/format';
 import type { Order, OrderStatus } from '../lib/types';
@@ -73,7 +74,8 @@ export function Icon({ name, size = 22 }: { name: IconName; size?: number }) {
 }
 
 /** عنوان ثابت أعلى الصفحة، يصير زجاجياً عند التمرير */
-export function Head({ title, back }: { title: string; back?: string }) {
+export function Head({ title, back, extra }: { title: string; back?: string; extra?: ReactNode }) {
+  const goBack = useBack(back ?? '/');
   const [stuck, setStuck] = useState(false);
   useEffect(() => {
     const on = () => setStuck(window.scrollY > 6);
@@ -83,13 +85,25 @@ export function Head({ title, back }: { title: string; back?: string }) {
   }, []);
   return (
     <header className={'head' + (stuck ? ' stuck' : '')}>
-      {back ? <Link to={back} className="head-back" aria-label="رجوع"><Icon name="next" size={22} /></Link> : null}
+      {back ? <button type="button" className="head-back" aria-label="رجوع" onClick={goBack}><Icon name="next" size={22} /></button> : null}
       <h1>{title}</h1>
+      {extra ? <div className="head-extra">{extra}</div> : null}
     </header>
   );
 }
 
 export function Sheet({ label, onClose, children, tall = false }: { label: string; onClose: () => void; children: ReactNode; tall?: boolean }) {
+  // زر الرجوع في الجوال يغلق النافذة بدل أن يغادر الصفحة
+  const close = useRef(onClose);
+  close.current = onClose;
+  useEffect(() => {
+    const depth = () => (window.history.state as { sheet?: number } | null)?.sheet ?? 0;
+    const mine = depth() + 1;
+    window.history.pushState({ ...window.history.state, sheet: mine }, '');
+    const pop = () => { if (depth() < mine) close.current(); };
+    window.addEventListener('popstate', pop);
+    return () => { window.removeEventListener('popstate', pop); if (depth() >= mine) window.history.back(); };
+  }, []);
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
     window.addEventListener('keydown', onKey);

@@ -1,6 +1,7 @@
 import { lazy, StrictMode, Suspense } from 'react';
 import { createRoot } from 'react-dom/client';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
+import { ScrollKeeper } from './lib/history';
 import { Shell } from './components/Shell';
 import { Cart } from './pages/Cart';
 import { Home } from './pages/Home';
@@ -39,6 +40,7 @@ if (window.location.hostname.startsWith('www.')) window.location.replace(window.
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <BrowserRouter>
+      <ScrollKeeper />
       <AppProvider>
         <Suspense fallback={<Loading />}><Routes>
           <Route path="/admin/*" element={<AdminApp />} />
